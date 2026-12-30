@@ -244,6 +244,31 @@ Every tool now declares all four MCP tool-annotation hints (`readOnlyHint`, `des
 
 Every tool parameter now carries a human-readable description in its JSON schema (via `Annotated[..., Field(description=...)]`), taking schema description coverage from 0% to 100% across all 52 parameters. This raises the Glama TDQS score for tools that were previously penalized for bare parameter schemas.
 
+## What changed in v0.6.0
+
+New:
+
+- no login needed for search, feeds, posts, comments and seller ratings
+- `haraj-mcp login` for the account tools, renewed automatically
+- `post_images` shows the agent a listing's photos
+- `price_min` and `price_max` in `search`. v0.2.0 dropped this filter as unused by the site, but Haraj does support it for many searches
+- results include the seller, the update time and the start of the description
+
+Fixed:
+
+- `get_post_details` returned similar posts and not the one asked for; those are now in `similar_posts`
+- `page=1` repeated the first page in `search`, `fetch_feed`, `comments` and `sellers_list`
+- `follow_user` could undo itself after a lost reply
+- three region names returned nothing; the names that work are now listed for the agent
+- network trouble is reported as a clear error
+
+Check these if you call the tools yourself:
+
+- `only_with_image` is now off by default
+- `before_update_date` is gone from `fetch_feed`, because Haraj ignores it; use `page`
+
+`post_images` and automatic renewal were inspired by [Harajium](https://github.com/mohdmot/Harajium).
+
 ## License
 
 MIT — see [`LICENSE`](LICENSE).
