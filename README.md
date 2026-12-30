@@ -41,6 +41,7 @@ Claude Desktop / Cursor / opencode
 | Tool | Purpose |
 |------|---------|
 | `get_post_details(post_id)` | One post by id: description, price, seller, all images |
+| `post_images(post_id, max_images?)` | The photos themselves, as pictures the agent can see |
 | `similar_posts(post_id)` | Related listings grouped by tag and city, for comparing prices |
 | `post_like_info(post_id)` | `{is_like, total, is_following}` |
 | `comments(post_id)` | Comment list |
@@ -89,7 +90,7 @@ For `fetch_feed`, `promoted_posts`, and `search`, pass `full=True` to get the en
 }
 ```
 
-The compact result includes up to **3 image URLs** (`thumb_urls`). Pass any of those URLs to your vision tool to view the post's photos. For posts with more than 3 images, the rest are in the full Post object (`full=True`) or in `get_post_details(post_id)` — `image_count` tells you the total.
+The compact result includes up to **3 image URLs** (`thumb_urls`). To look at the photos, call `post_images(post_id)`. All URLs are in `get_post_details(post_id)`; `image_count` tells you the total.
 
 ## Install
 

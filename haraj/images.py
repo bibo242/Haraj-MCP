@@ -1,10 +1,13 @@
-"""Resolve relative thumbURLs into full CDN URLs."""
+"""Find and download the photos of a post."""
 
 from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
 
+import httpx
+
+from haraj.constants import USER_AGENT
 from haraj.models import Post
 
 KNOWN_CDN_HOSTS = ("mimg6cdn.haraj.com.sa", "img4cdn.haraj.com.sa")
@@ -38,3 +41,19 @@ def image_urls(post: Post, max_n: int = 5) -> list[str]:
         if full:
             urls = [full]
     return urls[:max_n]
+
+
+async def fetch_images(post: Post, max_n: int) -> list[tuple[str, bytes]]:
+    """Download photos as (format, bytes). Photos that cannot be loaded are skipped."""
+    photos = []
+    # Its own client: the login headers must not reach the image host.
+    async with httpx.AsyncClient(timeout=30.0, headers={"User-Agent": USER_AGENT}) as client:
+        for url in image_urls(post, max_n=max_n):
+            try:
+                resp = await client.get(url)
+            except httpx.HTTPError:
+                continue
+            kind, _, fmt = resp.headers.get("content-type", "").partition(";")[0].partition("/")
+            if resp.status_code == 200 and kind == "image":
+                photos.append((fmt, resp.content))
+    return photos
