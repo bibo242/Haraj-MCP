@@ -100,7 +100,9 @@ pip install -e .
 
 This installs the `haraj-mcp` console script on your PATH.
 
-## Configure auth
+## Configure auth (optional)
+
+Search, feeds, posts, comments and seller ratings work without a login. You only need one for `follow_user`, `is_following_user`, `is_following_tag`, `notes`, `outgoing_buy_requests`, `user_mention_suggestions` and `locker_shipment_offer`.
 
 ```bash
 cp .env.example .env

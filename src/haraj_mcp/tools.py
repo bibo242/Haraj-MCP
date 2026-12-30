@@ -67,14 +67,20 @@ def _full(post: Post) -> dict:
 # Auth bootstrap
 # -------------------------------------------------------------------------
 
-def _auth_or_error(auth_path) -> tuple[HarajAuth | None, dict | None]:
+def _auth_or_error(auth_path, login_required: bool = False) -> tuple[HarajAuth | None, dict | None]:
+    """The saved login, or None to go on logged out. An expired login counts as none."""
     try:
-        return load_auth_from_env(auth_path), None
+        auth = load_auth_from_env(auth_path)
+        status = jwt_status(auth.jwt)
+        if status["ok"]:
+            return auth, None
+        error = status["error"]
     except AuthError as exc:
-        return None, {"ok": False, "error": str(exc)}
+        error = str(exc)
+    return None, {"ok": False, "error": error} if login_required else None
 
 
-def _client(auth: HarajAuth) -> HarajClient:
+def _client(auth: HarajAuth | None) -> HarajClient:
     return HarajClient(auth, max_pages=5, limit=21)
 
 
@@ -173,7 +179,7 @@ async def is_following_tag(
     auth_path: str | None = None,
 ) -> dict:
     """True/false whether the authenticated user follows `tag`."""
-    auth, err = _auth_or_error(auth_path)
+    auth, err = _auth_or_error(auth_path, login_required=True)
     if err:
         return err
     try:
@@ -334,7 +340,7 @@ async def is_following_user(
     auth_path: str | None = None,
 ) -> dict:
     """True/false whether the authenticated user follows `username`."""
-    auth, err = _auth_or_error(auth_path)
+    auth, err = _auth_or_error(auth_path, login_required=True)
     if err:
         return err
     try:
@@ -350,7 +356,7 @@ async def notes(
     auth_path: str | None = None,
 ) -> dict:
     """User notifications (the bell icon)."""
-    auth, err = _auth_or_error(auth_path)
+    auth, err = _auth_or_error(auth_path, login_required=True)
     if err:
         return err
     try:
@@ -381,7 +387,7 @@ async def locker_shipment_offer(
     auth_path: str | None = None,
 ) -> dict:
     """{offerId, isEligible, price} for a post's Locker shipping option."""
-    auth, err = _auth_or_error(auth_path)
+    auth, err = _auth_or_error(auth_path, login_required=True)
     if err:
         return err
     try:
@@ -411,7 +417,7 @@ async def follow_user(
     auth_path: str | None = None,
 ) -> dict:
     """Follow (or unfollow) a user. Returns the new is_following state."""
-    auth, err = _auth_or_error(auth_path)
+    auth, err = _auth_or_error(auth_path, login_required=True)
     if err:
         return err
     try:
@@ -461,7 +467,7 @@ async def outgoing_buy_requests(
     auth_path: str | None = None,
 ) -> dict:
     """'Buy with confidence' escrow requests the user has placed."""
-    auth, err = _auth_or_error(auth_path)
+    auth, err = _auth_or_error(auth_path, login_required=True)
     if err:
         return err
     try:
@@ -475,7 +481,7 @@ async def user_mention_suggestions(
     auth_path: str | None = None,
 ) -> dict:
     """Recent @-mention candidates for the comment / DM composer."""
-    auth, err = _auth_or_error(auth_path)
+    auth, err = _auth_or_error(auth_path, login_required=True)
     if err:
         return err
     try:

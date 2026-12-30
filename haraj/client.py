@@ -64,7 +64,7 @@ class HarajError(RuntimeError):
 class HarajClient:
     def __init__(
         self,
-        auth: HarajAuth,
+        auth: Optional[HarajAuth] = None,
         *,
         max_pages: int = 5,
         limit: int = 21,
@@ -74,6 +74,7 @@ class HarajClient:
         timeout: float = 30.0,
     ) -> None:
         self._auth = auth
+        self._token = auth.jwt if auth else None
         self._max_pages = max_pages
         self._limit = limit
         self._min_interval = min_interval
@@ -96,9 +97,12 @@ class HarajClient:
             self._client = None
 
     def _base_headers(self) -> dict[str, str]:
-        return {
+        login = {
             "authorization": self._auth.authorization_header(),
             "lastRequestId": self._auth.last_request_id,
+        } if self._auth else {}
+        return {
+            **login,
             "trackId": "",
             "Content-Type": "application/json",
             "Origin": GRAPHQL_ORIGIN,
@@ -259,7 +263,7 @@ class HarajClient:
         payload = await self._query(
             "isFollowingTag",
             IS_FOLLOWING_TAG_QUERY,
-            {"token": self._auth.jwt, "tag": tag, "city": city, "model": model},
+            {"token": self._token, "tag": tag, "city": city, "model": model},
         )
         return bool(payload.get("isFollowingTag"))
 
@@ -360,7 +364,7 @@ class HarajClient:
     async def post_like_info(self, post_id: int) -> dict:
         payload = await self._query(
             "postLikeInfo", POST_LIKE_INFO_QUERY,
-            {"id": post_id, "token": self._auth.jwt},
+            {"id": post_id, "token": self._token},
         )
         return payload.get("postLikeInfo") or {}
 
@@ -379,7 +383,7 @@ class HarajClient:
                 "postId": post_id,
                 "commentsId": None,
                 "page": page,
-                "token": self._auth.jwt,
+                "token": self._token,
                 "newestFirst": newest_first,
                 "oldestFirst": oldest_first,
             },
@@ -399,7 +403,7 @@ class HarajClient:
         payload = await self._query(
             "user", query,
             {
-                "token": self._auth.jwt,
+                "token": self._token,
                 "id": id,
                 "username": username,
                 "handler": handler,
@@ -412,7 +416,7 @@ class HarajClient:
     async def is_following_user(self, username: str) -> bool:
         payload = await self._query(
             "isFollowingUser", IS_FOLLOWING_USER_QUERY,
-            {"token": self._auth.jwt, "username": username},
+            {"token": self._token, "username": username},
         )
         return bool(payload.get("isFollowingUser"))
 
@@ -420,7 +424,7 @@ class HarajClient:
     async def notes(self, *, set_read: bool = False) -> dict:
         payload = await self._query(
             "notes", NOTES_QUERY,
-            {"token": self._auth.jwt, "setRead": set_read},
+            {"token": self._token, "setRead": set_read},
         )
         return payload.get("notes") or {}
 
@@ -462,7 +466,7 @@ class HarajClient:
     async def follow_user(self, username: str) -> bool:
         payload = await self._query(
             "followUser", FOLLOW_USER_MUTATION,
-            {"token": self._auth.jwt, "username": username},
+            {"token": self._token, "username": username},
         )
         return bool(payload.get("followUser"))
 
@@ -470,7 +474,7 @@ class HarajClient:
     async def submit_geo_location(self, lat: float, lon: float) -> bool:
         payload = await self._query(
             "submitGeoLocation", SUBMIT_GEO_LOCATION_MUTATION,
-            {"token": self._auth.jwt, "lat": lat, "lon": lon},
+            {"token": self._token, "lat": lat, "lon": lon},
         )
         return bool(payload.get("submitGeoLocation"))
 
