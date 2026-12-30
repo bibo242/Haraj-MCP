@@ -94,11 +94,10 @@ The compact result includes up to **3 image URLs** (`thumb_urls`). Pass any of t
 ## Install
 
 ```bash
-cd /mnt/W/Desktop/Software/haraj-mcp
-pip install -e .
+pipx install git+https://github.com/bibo242/Haraj-MCP
 ```
 
-This installs the `haraj-mcp` console script on your PATH.
+This puts the `haraj-mcp` command on your PATH. To work on the code instead, clone the repo and run `pip install -e .` in a virtual environment.
 
 ## Configure auth (optional)
 
@@ -120,26 +119,33 @@ You can verify with `check_auth` — it returns the JWT's `exp` claim and `secon
 
 ## Wire into your MCP client
 
-### opencode / Claude Desktop / Cursor
+**Claude Code**
 
-Add this to your client's MCP config (usually `~/.config/opencode/opencode.json`, `~/Library/Application Support/Claude/claude_desktop_config.json`, or `~/.cursor/mcp.json`):
+```bash
+claude mcp add haraj -- haraj-mcp
+```
+
+**Claude Desktop** (`claude_desktop_config.json`) and **Cursor** (`~/.cursor/mcp.json`)
 
 ```json
 {
   "mcpServers": {
-    "haraj": {
-      "command": "haraj-mcp",
-      "cwd": "/mnt/W/Desktop/Software/haraj-mcp"
-    }
+    "haraj": { "command": "haraj-mcp" }
   }
 }
 ```
 
-The server reads `.env` from `cwd`, so secrets stay in the project directory and don't leak into your MCP client config.
+**opencode** (`~/.config/opencode/opencode.json`)
 
-### Custom `.env` location
+```json
+{
+  "mcp": {
+    "haraj": { "type": "local", "command": ["haraj-mcp"] }
+  }
+}
+```
 
-Set `HARAJ_MCP_ENV=/path/to/.env` in the `env` block of the MCP config. You can also put `HARAJ_JWT` and `LAST_REQUEST_ID` there directly; they win over any `.env` file.
+If you use a login, tell the server where your `.env` is by setting `HARAJ_MCP_ENV=/path/to/.env` in the client's environment block (`env`, or `environment` in opencode). `HARAJ_JWT` and `LAST_REQUEST_ID` can also be set there directly; they win over any `.env` file.
 
 ## Example agent prompts
 
@@ -151,7 +157,7 @@ Once wired in, your agent can answer:
 
 > "Search haraj for `RTX 4090` in the last week (`during_date=1week`)."
 
-> "Get the seller's profile and all their current listings for post_id=185354313."
+> "Is the seller of post_id=185354313 well rated?"
 
 > "What shipping fee do I pay if I buy this post via Locker?"
 
@@ -161,12 +167,8 @@ Once wired in, your agent can answer:
 
 ## Run without an MCP client (debug)
 
-Pipe JSON-RPC messages directly into the server:
-
 ```bash
-echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0"}}
-{"jsonrpc":"2.0","method":"notifications/initialized"}
-{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_regions","arguments":{}}}' | python -m haraj_mcp
+python -c "import asyncio; from haraj_mcp import tools; print(asyncio.run(tools.trending_keywords()))"
 ```
 
 ## Tests
@@ -175,7 +177,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":
 python tests/test_smoke.py
 ```
 
-The tests cover: tool registration, live `version` URL, `sec-ch-ua-platform-version` header, `initalChars` typo preservation, real search variables, compact serializer shape, JWT validation (valid/expired/malformed), `check_auth` error handling, a full stdio end-to-end test, tool annotations (all four hints declared as booleans on every tool), and JSON-schema descriptions on every tool parameter.
+They run offline, against a fake Haraj. Add a test by writing a `test_` function in that file.
 
 ## Agent guide
 
