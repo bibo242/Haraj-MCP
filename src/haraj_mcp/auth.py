@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import base64
 import json
+import os
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -43,9 +45,9 @@ def _decode_jwt_payload(jwt: str) -> dict:
 
 
 def load_auth_from_env(env_path: Path | str | None = None) -> HarajAuth:
-    """Load HARAJ_JWT and LAST_REQUEST_ID from .env.
+    """Load HARAJ_JWT and LAST_REQUEST_ID from the environment, else from .env.
 
-    If `env_path` is None, looks in (in order):
+    If `env_path` is None, uses the first .env that has HARAJ_JWT, from:
       1) cwd of the server process
       2) the haraj-mcp package directory
       3) the user's home directory
@@ -62,18 +64,21 @@ def load_auth_from_env(env_path: Path | str | None = None) -> HarajAuth:
     raw: dict[str, str] = {}
     for path in candidates:
         if path.exists():
+            raw = {}
             for line in path.read_text(encoding="utf-8").splitlines():
                 line = line.strip()
                 if not line or line.startswith("#") or "=" not in line:
                     continue
                 key, _, value = line.partition("=")
                 raw[key.strip()] = value.strip().strip('"').strip("'")
-            break
+            if "HARAJ_JWT" in raw:
+                break
 
-    jwt = raw.get("HARAJ_JWT", "")
+    raw.update({k: os.environ[k] for k in ("HARAJ_JWT", "LAST_REQUEST_ID") if os.environ.get(k)})
+    jwt = re.sub(r"(?i)^bearer\s+", "", raw.get("HARAJ_JWT", ""))
     last_req = raw.get("LAST_REQUEST_ID", "")
 
-    if not jwt or jwt.startswith("eyJ....paste"):
+    if not jwt or "....paste" in jwt:
         raise AuthError(
             "HARAJ_JWT not set. Paste your Bearer token into .env next to the server."
         )
