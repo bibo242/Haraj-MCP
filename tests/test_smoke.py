@@ -25,6 +25,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from contextlib import contextmanager
 from functools import partial
@@ -264,18 +265,18 @@ def test_check_auth_missing():
 def test_stdio_e2e():
     """Spawn the server, send JSON-RPC initialize + tools/list, confirm response.
 
-    Uses Popen with a real stdin pipe so the server has time to respond
-    to both messages before we close stdin. The `subprocess.run(input=...)`
-    pattern closes stdin immediately, which made the server shut down
-    before it could reply to tools/list.
+    Reads both replies before closing stdin: closing it shuts the server
+    down, possibly before it has answered.
     """
     proc = subprocess.Popen(
         [sys.executable, "-m", "haraj_mcp"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
         text=True,
     )
+    watchdog = threading.Timer(15, proc.kill)  # a silent server must not hang the test
+    watchdog.start()
     try:
         messages = (
             json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
@@ -288,23 +289,13 @@ def test_stdio_e2e():
             + json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
             + "\n"
         )
-        stdout, stderr = proc.communicate(input=messages, timeout=15)
+        proc.stdin.write(messages)
+        proc.stdin.flush()
+        responses = [json.loads(proc.stdout.readline() or "{}") for _ in range(2)]
     finally:
-        if proc.poll() is None:
-            proc.kill()
-            proc.wait()
-    responses = []
-    for line in stdout.splitlines():
-        line = line.strip()
-        if line.startswith("{"):
-            try:
-                responses.append(json.loads(line))
-            except json.JSONDecodeError:
-                pass
-    assert len(responses) >= 2, (
-        f"expected 2 JSON-RPC responses, got {len(responses)}: {stdout[:500]!r}\n"
-        f"--- stderr ---\n{stderr[:500]}"
-    )
+        watchdog.cancel()
+        proc.kill()
+        proc.communicate()
     init = responses[0]
     assert init.get("id") == 1
     assert "result" in init, f"no result in initialize: {init}"
