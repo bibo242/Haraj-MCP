@@ -488,7 +488,7 @@ def test_account_tools_ask_for_login_without_calling_haraj():
         for call in (tools.notes(auth_path=env), tools.follow_user("a", auth_path=env),
                      tools.is_following_user("a", auth_path=env), tools.is_following_tag("a", auth_path=env),
                      tools.outgoing_buy_requests(auth_path=env), tools.user_mention_suggestions(auth_path=env),
-                     tools.locker_shipment_offer(1, auth_path=env)):
+                     tools.locker_shipment_offer(1, auth_path=env), tools.post_contact(1, auth_path=env)):
             out = asyncio.run(call)
             assert out.get("ok") is False and "expired" in out["error"], out
     assert not calls, "an expired login must be reported before calling Haraj"

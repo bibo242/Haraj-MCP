@@ -193,7 +193,7 @@ When the agent uses these tools, it should be careful about:
 
 ## Tips for the agent
 
-1. **Call `check_auth` before the account tools** (follow, notes, escrow, shipping quote). Search and browsing work without a login.
+1. **Call `check_auth` before the account tools** (follow, notes, escrow, shipping quote, seller contact). Search and browsing work without a login.
 2. **Use `search_suggest` before `search`** — autocomplete often surfaces better keywords than what the user typed.
 3. **Use `related_tags` before picking a city** — don't guess where the supply is.
 4. **Use `during_date` aggressively** — the live server is fast but the user doesn't want to see 3-week-old listings.

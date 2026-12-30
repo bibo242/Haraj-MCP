@@ -102,7 +102,7 @@ This puts the `haraj-mcp` command on your PATH. To work on the code instead, clo
 
 ## Configure auth (optional)
 
-Search, feeds, posts, comments and seller ratings work without a login. You only need one for `follow_user`, `is_following_user`, `is_following_tag`, `notes`, `outgoing_buy_requests`, `user_mention_suggestions` and `locker_shipment_offer`.
+Search, feeds, posts, comments and seller ratings work without a login. You only need one for `follow_user`, `is_following_user`, `is_following_tag`, `notes`, `outgoing_buy_requests`, `user_mention_suggestions`, `locker_shipment_offer` and `post_contact` (the seller's phone number).
 
 ```bash
 haraj-mcp login
