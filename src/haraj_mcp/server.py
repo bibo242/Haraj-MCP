@@ -66,6 +66,10 @@ Tools mirror the actual operations the live site exposes (captured
 2026-08-17). Every argument matches what the live front end sends in
 its GraphQL calls — no hallucinated filters.
 
+Login (.env) is only needed for: follow_user, is_following_user,
+is_following_tag, notes, outgoing_buy_requests, user_mention_suggestions
+and locker_shipment_offer. Everything else works logged out.
+
 Core discovery:
   - trending_keywords(range_in_days)   top searched terms
   - search_suggest(prefix)            live autocomplete for the search box

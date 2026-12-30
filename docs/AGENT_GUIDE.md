@@ -10,7 +10,7 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 
 | # | Tool | What it returns | When the agent calls it |
 |---|---|---|---|
-| 1 | `check_auth` | JWT validity + expiry | First thing — confirm the token still works |
+| 1 | `check_auth` | JWT validity + expiry | Before account tools — confirm the token still works |
 | 2 | `trending_keywords` | Top searched terms (last N days) | "What's hot right now?" |
 | 3 | `search_suggest` | Autocomplete for a typed prefix | "What are people searching for after X?" |
 | 4 | `related_tags` | Cities with post counts for a tag | "Where is most of the supply?" |
@@ -190,7 +190,7 @@ When the agent uses these tools, it should be careful about:
 
 ## Tips for the agent
 
-1. **Start every conversation with `check_auth`** — if the token expired mid-conversation, all the auth-gated tools will fail.
+1. **Call `check_auth` before the account tools** (follow, notes, escrow, shipping quote). Search and browsing work without a login.
 2. **Use `search_suggest` before `search`** — autocomplete often surfaces better keywords than what the user typed.
 3. **Use `related_tags` before picking a city** — don't guess where the supply is.
 4. **Use `during_date` aggressively** — the live server is fast but the user doesn't want to see 3-week-old listings.

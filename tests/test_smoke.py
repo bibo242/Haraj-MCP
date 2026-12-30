@@ -439,6 +439,46 @@ def test_similar_posts_are_grouped_and_compact():
     print("  OK  similar_posts returns compact groups")
 
 
+# --- 14. login is only needed for account tools ---
+
+def test_public_tools_work_without_a_valid_login():
+    from haraj_mcp import tools
+    seen = []
+
+    def answer(request):
+        seen.append(request)
+        return data(search={"items": [raw_post()]}, comments={"items": []})
+
+    expired = write_env(HARAJ_JWT=make_jwt({"exp": time.time() - 60}), LAST_REQUEST_ID="1:2:3")
+    with fake_haraj(answer):
+        for env in ("/tmp/does_not_exist_at_all.env", expired):
+            out = asyncio.run(tools.search("x", auth_path=env))
+            assert out.get("count") == 1, f"search must work logged out: {out}"
+            assert "error" not in asyncio.run(tools.comments(1, auth_path=env))
+    assert all("authorization" not in r.headers for r in seen), "must not send a dead token"
+    print("  OK  public tools work with a missing or expired login")
+
+
+def test_account_tools_ask_for_login_without_calling_haraj():
+    from haraj_mcp import tools
+    calls = []
+
+    def answer(request):
+        calls.append(request)
+        return data()
+
+    env = write_env(HARAJ_JWT=make_jwt({"exp": time.time() - 60}), LAST_REQUEST_ID="1:2:3")
+    with fake_haraj(answer):
+        for call in (tools.notes(auth_path=env), tools.follow_user("a", auth_path=env),
+                     tools.is_following_user("a", auth_path=env), tools.is_following_tag("a", auth_path=env),
+                     tools.outgoing_buy_requests(auth_path=env), tools.user_mention_suggestions(auth_path=env),
+                     tools.locker_shipment_offer(1, auth_path=env)):
+            out = asyncio.run(call)
+            assert out.get("ok") is False and "expired" in out["error"], out
+    assert not calls, "an expired login must be reported before calling Haraj"
+    print("  OK  account tools report an expired login")
+
+
 def main() -> int:
     for name, test in list(globals().items()):
         if name.startswith("test_"):
