@@ -234,22 +234,42 @@ async def get_post_details(
     full: bool = True,
     auth_path: str | None = None,
 ) -> dict:
-    """Fetch a post + 3 related groups via the real similarPosts endpoint.
-
-    This is the canonical "fetch post by id" — there is no direct getById
-    operation in the GraphQL API.
-    """
+    """Fetch one post by id."""
     auth, err = _auth_or_error(auth_path)
     if err:
         return err
     try:
         async with _client(auth) as client:
-            data = await client.get_post_details(post_id)
+            post = await client.get_post(post_id)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
-    if not data:
+    if post is None:
         return {"ok": False, "error": f"post {post_id} not found", "id": post_id}
-    return {"ok": True, "post": data}
+    return {"ok": True, "post": _full(post) if full else _compact(post)}
+
+
+async def similar_posts(
+    post_id: int,
+    auth_path: str | None = None,
+) -> dict:
+    """Compact listings similar to a post, grouped by tag and city."""
+    auth, err = _auth_or_error(auth_path)
+    if err:
+        return err
+    try:
+        async with _client(auth) as client:
+            result = await client.similar_posts(post_id)
+    except HarajError as exc:
+        return {"ok": False, "error": str(exc), "groups": []}
+    groups = [
+        {
+            "tag": g.get("tag"),
+            "city": g.get("city"),
+            "posts": [_compact(Post.model_validate(p)) for p in (g.get("posts") or {}).get("items") or []],
+        }
+        for g in result.get("groupTags") or []
+    ]
+    return {"post_id": post_id, "groups": groups}
 
 
 async def post_like_info(
@@ -507,6 +527,7 @@ TOOL_NAMES = [
     "is_following_tag",
     "search",
     "get_post_details",
+    "similar_posts",
     "post_like_info",
     "comments",
     "user",

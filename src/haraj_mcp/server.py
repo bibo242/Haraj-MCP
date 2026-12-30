@@ -1,6 +1,6 @@
 """MCP server for haraj.com.sa.
 
-Exposes 21 tools to any MCP-aware agent (Claude Desktop, Cursor, opencode,
+Exposes tools to any MCP-aware agent (Claude Desktop, Cursor, opencode,
 Zed, etc.). Every tool mirrors a real haraj.com.sa operation captured
 from a live browser session — no hallucinated filters.
 
@@ -83,7 +83,8 @@ Feed / search:
   - sellers_list(tags)                 sellers per tag (real estate etc.)
 
 Post detail:
-  - get_post_details(post_id)          via similarPosts (canonical "fetch by id")
+  - get_post_details(post_id)          one post by id
+  - similar_posts(post_id)             related listings, for comparing prices
   - post_like_info(post_id)            {is_like, total, is_following}
   - comments(post_id)                  comment list
   - post_contact(post_id)              {contactText, contactMobile, whatsapp}
@@ -271,20 +272,28 @@ def build_server() -> FastMCP:
 
     # ----- 6. get_post_details -----
     @mcp.tool(name="get_post_details", annotations=READ_ONLY, description=(
-        "Fetch a post + 3 related groups (similar posts in the same tag/city, "
-        "similar images, related offers). This is the canonical 'fetch by id' "
-        "— there is no direct getById operation in the GraphQL API. "
-        "Required: post_id. full (default true = full similarPosts response)."
+        "Fetch one post by id: full description, price, seller, all images. "
+        "Required: post_id. full (default true; false = compact summary). "
+        "For related listings use similar_posts."
     ))
     async def _get_post_details(
         post_id: Annotated[int, Field(description=(
             "Haraj post id, e.g. 185926519."
         ))],
         full: Annotated[bool, Field(description=(
-            "Return the full similarPosts response instead of a summary."
+            "Return the whole post (default) instead of a compact summary."
         ))] = True,
     ) -> dict:
         return await tools.get_post_details(post_id, full=full, auth_path=env_path)
+
+    @mcp.tool(name="similar_posts", annotations=READ_ONLY, description=(
+        "Listings similar to a post, grouped by tag and city, as compact "
+        "summaries. Useful for comparing prices. Required: post_id."
+    ))
+    async def _similar_posts(
+        post_id: Annotated[int, Field(description="Haraj post id.")],
+    ) -> dict:
+        return await tools.similar_posts(post_id, auth_path=env_path)
 
     # ----- 7. post_like_info -----
     @mcp.tool(name="post_like_info", annotations=READ_ONLY, description=(
@@ -475,7 +484,7 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     mcp = build_server()
-    log.info("haraj-mcp starting (stdio transport, 21 tools)")
+    log.info("haraj-mcp starting (stdio transport, %d tools)", len(tools.TOOL_NAMES))
     mcp.run(transport="stdio")
 
 
