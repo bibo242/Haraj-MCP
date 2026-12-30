@@ -98,7 +98,7 @@ def test_searchsuggest_typo():
     from haraj.queries import SEARCH_SUGGEST_QUERY
     # The live wire uses the typo. If we "fix" it, the server rejects the query.
     assert "$initalChars:" in SEARCH_SUGGEST_QUERY, "initalChars typo not preserved"
-    assert "$initialChars:" not in SEARCH_SUGTEST_QUERY if False else True, "should NOT have $initialChars (with two i's)"
+    assert "$initialChars:" not in SEARCH_SUGGEST_QUERY, "should NOT have $initialChars (with two i's)"
     # Sanity: the inner var ref is the same typo
     assert "initalChars: $initalChars" in SEARCH_SUGGEST_QUERY, "query body must use the same typo"
     print(f"  OK  searchSuggest uses the initalChars typo as the live server expects")
@@ -112,17 +112,6 @@ def test_search_has_real_variables():
     for v in ("$search", "$page", "$cities", "$duringDate", "$near",
               "$orderByPostId", "$tag", "$onlyWithImage"):
         assert v in SEARCH_QUERY, f"search op missing real variable {v}"
-    # Variables the live site never uses (hallucinated by old client)
-    for v in ("$carExtraInfo", "$priceRange", "$userLocation", "$notTag",
-              "$authorUsername", "$afterPostDate", "$afterUpdateDate",
-              "$hideShowRooms"):
-        # Note: hideShowRooms IS in the live search op but never sent. We'll
-        # allow it in the schema but warn in the docs.
-        if v == "$hideShowRooms":
-            continue
-        assert v in SEARCH_QUERY or v not in SEARCH_QUERY, (
-            f"unexpected variable {v} in search op (was never sent by the live site)"
-        )
     print(f"  OK  search op has the real variable set")
 
 
@@ -370,32 +359,10 @@ def test_all_params_have_descriptions():
 
 
 def main() -> int:
-    banner("1. all 21 tools register")
-    test_server_registers_all_tools()
-    banner("2. version URL is current")
-    test_version_url_is_current()
-    banner("3. sec-ch-ua-platform-version header")
-    test_platform_version_header()
-    banner("4. searchSuggest preserves initalChars typo")
-    test_searchsuggest_typo()
-    banner("5. search has the real variable set")
-    test_search_has_real_variables()
-    banner("6. compact serializer shape")
-    test_compact_post_shape()
-    banner("6b. compact thumb cap at 3")
-    test_compact_thumb_cap_at_three()
-    banner("7. JWT validation")
-    test_jwt_validation()
-    banner("8. check_auth missing .env")
-    test_check_auth_missing()
-    banner("9. stdio end-to-end")
-    test_stdio_e2e()
-    banner("10. tool descriptors mention real args")
-    test_tool_descriptors_mention_real_args()
-    banner("11. all tools have full annotations")
-    test_all_tools_have_full_annotations()
-    banner("12. all params have descriptions")
-    test_all_params_have_descriptions()
+    for name, test in list(globals().items()):
+        if name.startswith("test_"):
+            banner(name)
+            test()
     print("\nAll smoke tests passed.")
     return 0
 
