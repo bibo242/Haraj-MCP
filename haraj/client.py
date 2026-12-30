@@ -125,20 +125,24 @@ class HarajClient:
 
     # ---- low-level dispatcher ----
 
-    async def _query(self, query_name: str, query: str, variables: dict) -> Any:
-        """POST a GraphQL operation. Returns the raw `data` field."""
+    async def _query(self, query_name: str, query: str, variables: dict, *, retry: bool = True) -> Any:
+        """POST a GraphQL operation. Returns the raw `data` field.
+
+        Pass retry=False for toggles: a lost reply may still have been applied.
+        """
         if self._client is None:
             raise HarajError("HarajClient must be used as an async context manager.")
         url = GRAPHQL_ENDPOINT.format(queryName=query_name)
         body = {"query": query, "variables": variables}
 
+        max_attempts = self._max_retries if retry else 1
         attempt = 0
         while True:
             attempt += 1
             try:
                 resp = await self._client.post(url, json=body)
             except httpx.HTTPError as exc:
-                if attempt >= self._max_retries:
+                if attempt >= max_attempts:
                     raise HarajError(f"HTTP error after {attempt} attempts: {exc}") from exc
                 await self._sleep_backoff(attempt)
                 continue
@@ -149,10 +153,10 @@ class HarajClient:
                         f"Auth rejected ({resp.status_code}). JWT may be expired — "
                         f"re-login to haraj.com.sa and refresh HARAJ_JWT."
                     )
-                if resp.status_code == 429 and attempt < self._max_retries:
+                if resp.status_code == 429 and attempt < max_attempts:
                     await self._sleep_backoff(attempt, base=5.0)
                     continue
-                if attempt < self._max_retries and resp.status_code >= 500:
+                if attempt < max_attempts and resp.status_code >= 500:
                     await self._sleep_backoff(attempt)
                     continue
                 raise HarajError(f"GraphQL HTTP {resp.status_code}: {resp.text[:300]}")
@@ -467,6 +471,7 @@ class HarajClient:
         payload = await self._query(
             "followUser", FOLLOW_USER_MUTATION,
             {"token": self._token, "username": username},
+            retry=False,
         )
         return bool(payload.get("followUser"))
 
