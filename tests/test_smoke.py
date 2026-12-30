@@ -597,6 +597,28 @@ def test_price_zero_means_no_price():
     print("  OK  price 0 is reported as no price")
 
 
+# --- 18. defaults ---
+
+def test_posts_without_photos_are_included_by_default():
+    from haraj_mcp import tools
+    from haraj_mcp.server import build_server
+    sent = []
+
+    def answer(request):
+        sent.append(graphql(request)[1].get("onlyWithImage"))
+        return data()
+
+    with fake_haraj(answer):
+        for extra in ({}, {"only_with_image": True}):
+            asyncio.run(tools.search("x", auth_path=logged_in_env(), **extra))
+            asyncio.run(tools.fetch_feed("t", auth_path=logged_in_env(), **extra))
+    assert sent == [None, None, True, True], f"onlyWithImage sent as {sent}"
+    for tool in asyncio.run(build_server().list_tools()):
+        if tool.name in ("search", "fetch_feed"):
+            assert tool.inputSchema["properties"]["only_with_image"]["default"] is False, tool.name
+    print("  OK  posts without photos are included unless asked otherwise")
+
+
 def main() -> int:
     for name, test in list(globals().items()):
         if name.startswith("test_"):
