@@ -15,21 +15,9 @@ import json
 import os
 import re
 import time
-from dataclasses import dataclass
 from pathlib import Path
 
-
-@dataclass
-class HarajAuth:
-    jwt: str
-    last_request_id: str
-
-    def authorization_header(self) -> str:
-        return f"Bearer {self.jwt}"
-
-
-class AuthError(RuntimeError):
-    """Raised when auth is missing, malformed, or expired."""
+from haraj.auth import AuthError, HarajAuth
 
 
 def _decode_jwt_payload(jwt: str) -> dict:

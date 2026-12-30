@@ -92,14 +92,6 @@ POST_FIELDS = """
     }
 """
 
-# Mirror of the `realEstateOptions` fragment used by some posts.
-REAL_ESTATE_OPTIONS = """
-    fragment realEstateOptions on reInfo {
-      re_REGA_Advertiser_registration_number
-      re_REGA_Authorization_number
-    }
-"""
-
 
 # -------------------------------------------------------------------------
 # 1. search — the keyword search operation.
@@ -422,16 +414,6 @@ POST_CONTACT_QUERY = """
 FOLLOW_USER_MUTATION = """
     mutation FollowUser($token: String!, $username: String!) {
       followUser(token: $token, username: $username)
-    }
-"""
-
-
-# -------------------------------------------------------------------------
-# 16. submitGeoLocation — mutation (the "near me" consent).
-# -------------------------------------------------------------------------
-SUBMIT_GEO_LOCATION_MUTATION = """
-    mutation SubmitGeoLocation($token: String!, $lat: Float!, $lon: Float!) {
-      submitGeoLocation(token: $token, lat: $lat, lon: $lon)
     }
 """
 

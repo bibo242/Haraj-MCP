@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
-from urllib.parse import urlparse
 
 from haraj.models import Post
 
@@ -39,8 +38,3 @@ def image_urls(post: Post, max_n: int = 5) -> list[str]:
         if full:
             urls = [full]
     return urls[:max_n]
-
-
-def pick_host(url: str) -> str | None:
-    host = urlparse(url).netloc
-    return host or None

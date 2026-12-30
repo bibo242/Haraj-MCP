@@ -11,19 +11,11 @@ For each tool, the `full=True` opt-in flag returns the entire pydantic
 
 from __future__ import annotations
 
-import asyncio
-import json
-import logging
-from pathlib import Path
-from typing import Any
-
 from haraj.client import HarajClient, HarajError
 from haraj.images import image_urls
 from haraj.models import Post
 
 from haraj_mcp.auth import AuthError, HarajAuth, jwt_status, load_auth_from_env
-
-log = logging.getLogger("haraj_mcp.tools")
 
 
 # -------------------------------------------------------------------------
@@ -80,10 +72,6 @@ def _auth_or_error(auth_path, login_required: bool = False) -> tuple[HarajAuth |
     return None, {"ok": False, "error": error} if login_required else None
 
 
-def _client(auth: HarajAuth | None) -> HarajClient:
-    return HarajClient(auth, max_pages=5, limit=21)
-
-
 # -------------------------------------------------------------------------
 # Tool implementations
 # -------------------------------------------------------------------------
@@ -105,7 +93,7 @@ async def fetch_feed(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             data = await client.fetch_feed(
                 tag, city=city, cities=cities, page=page, limit=max(limit, 1),
                 only_with_image=only_with_image,
@@ -138,7 +126,7 @@ async def promoted_posts(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             posts = await client.promoted_posts(tag, city=city)
     except HarajError as exc:
         return {"ok": False, "error": str(exc), "posts": []}
@@ -160,7 +148,7 @@ async def related_tags(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             cities = await client.related_tags(tag, city=city)
     except HarajError as exc:
         return {"ok": False, "error": str(exc), "cities": []}
@@ -177,7 +165,7 @@ async def is_following_tag(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             result = await client.is_following_tag(tag, city=city)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -210,7 +198,7 @@ async def search(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             result = await client.search(
                 keyword,
                 cities=cities, city=city, tag=tag, tags=tags,
@@ -245,7 +233,7 @@ async def get_post_details(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             post = await client.get_post(post_id)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -263,7 +251,7 @@ async def similar_posts(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             result = await client.similar_posts(post_id)
     except HarajError as exc:
         return {"ok": False, "error": str(exc), "groups": []}
@@ -287,7 +275,7 @@ async def post_like_info(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             return await client.post_like_info(post_id)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -304,7 +292,7 @@ async def comments(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             return await client.comments(post_id, page=page, oldest_first=oldest_first)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -324,7 +312,7 @@ async def user(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             return await client.user(
                 username=username, id=user_id, rating_summary_only=rating_summary_only
             )
@@ -341,7 +329,7 @@ async def is_following_user(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             result = await client.is_following_user(username)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -357,7 +345,7 @@ async def notes(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             return await client.notes(set_read=set_read)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -373,7 +361,7 @@ async def sellers_list(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             return await client.sellers_list(tags, page=page)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -388,7 +376,7 @@ async def locker_shipment_offer(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             return await client.locker_shipment_offer(post_id)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -403,7 +391,7 @@ async def post_contact(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             return await client.post_contact(post_id)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -418,7 +406,7 @@ async def follow_user(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             result = await client.follow_user(username)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -436,7 +424,7 @@ async def search_suggest(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             keywords = await client.search_suggest(prefix, tag=tag)
     except HarajError as exc:
         return {"ok": False, "error": str(exc), "keywords": []}
@@ -452,7 +440,7 @@ async def trending_keywords(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             items = await client.trending_keywords(range_in_days=range_in_days)
     except HarajError as exc:
         return {"ok": False, "error": str(exc), "trending": []}
@@ -468,7 +456,7 @@ async def outgoing_buy_requests(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             return await client.outgoing_buy_requests(page=page)
     except HarajError as exc:
         return {"ok": False, "error": str(exc)}
@@ -482,7 +470,7 @@ async def user_mention_suggestions(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             items = await client.user_mention_suggestions()
     except HarajError as exc:
         return {"ok": False, "error": str(exc), "suggestions": []}
@@ -499,7 +487,7 @@ async def live_streams(
     if err:
         return err
     try:
-        async with _client(auth) as client:
+        async with HarajClient(auth) as client:
             resp = await client.live_streams(limit=limit)
     except HarajError as exc:
         return {"ok": False, "error": str(exc), "streams": []}

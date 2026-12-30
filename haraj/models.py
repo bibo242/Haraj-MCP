@@ -106,7 +106,6 @@ class Post(BaseModel):
     price: Optional[Price] = None
     realEstateInfo: Optional[RealEstateInfo] = None
     carInfo: Optional[CarInfo] = None
-    tagsFilters: list[str] = Field(default_factory=list)
     jobsInfo: Optional[JobsInfo] = None
     postNotesList: Optional[list[PostNote]] = None
     BuyButton: Optional[BuyButtonData] = None
@@ -183,25 +182,6 @@ class Post(BaseModel):
         if self.price.formattedPrice.strip() in ("0", "0.0", ""):
             return "Contact for price"
         return f"{self.price.formattedPrice} SAR"
-
-    @property
-    def location_display(self) -> str:
-        parts = [p for p in (self.geoNeighborhood, self.geoCity, self.city) if p]
-        return "، ".join(parts) if parts else "Unknown"
-
-    @property
-    def general_specs(self) -> dict[str, str]:
-        if not self.generalInfo:
-            return {}
-        return {g.key: g.value for g in self.generalInfo}
-
-    def is_deal_candidate(self) -> bool:
-        """Cheap pre-filter: must have price, image, and not be a promoted ad."""
-        if not self.hasImage and not self.imagesList:
-            return False
-        if self.price_sar is None or self.price_sar <= 0:
-            return False
-        return True
 
 
 class PageInfo(BaseModel):
