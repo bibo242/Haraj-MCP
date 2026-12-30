@@ -198,6 +198,8 @@ async def search(
     order_by_post_id: bool = False,
     during_date: str | None = None,
     near: str | None = None,
+    price_min: int | None = None,
+    price_max: int | None = None,
     full: bool = False,
     auth_path: str | None = None,
 ) -> dict:
@@ -218,6 +220,7 @@ async def search(
                 hide_show_rooms=hide_show_rooms,
                 order_by_post_id=order_by_post_id,
                 during_date=during_date, near=near,
+                price_min=price_min, price_max=price_max,
             )
     except HarajError as exc:
         return {"ok": False, "error": str(exc), "posts": []}

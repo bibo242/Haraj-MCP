@@ -555,6 +555,48 @@ def test_second_page_is_not_a_copy_of_the_first():
     print("  OK  the first two pages are Haraj's pages 1 and 2")
 
 
+# --- 17. prices ---
+
+def test_search_price_filter():
+    from haraj_mcp import tools
+    sent = []
+
+    def answer(request):
+        sent.append(graphql(request)[1].get("priceRange"))
+        return data()
+
+    with fake_haraj(answer):
+        for limits in ({}, {"price_min": 500, "price_max": 1500}, {"price_min": 500}, {"price_max": 300}):
+            asyncio.run(tools.search("x", auth_path=logged_in_env(), **limits))
+    # max alone must also ask for min 1, or Haraj fills the page with price-0 posts
+    assert sent == [None, {"min": 500, "max": 1500}, {"min": 500}, {"min": 1, "max": 300}], sent
+    print("  OK  price_min / price_max are sent as priceRange")
+
+
+def test_price_filter_holds_when_haraj_ignores_it():
+    """Haraj applies priceRange to some searches and ignores it in others, such as cars."""
+    from haraj_mcp import tools
+    prices = ("400", "500", "1500", "77000", "0", None)
+    posts = [raw_post(id=i, price=p and {"formattedPrice": p, "inputPrice": p}) for i, p in enumerate(prices)]
+
+    with fake_haraj(lambda request: data(search={"items": posts})):
+        both = asyncio.run(tools.search("x", price_min=500, price_max=1500, auth_path=logged_in_env()))
+        low = asyncio.run(tools.search("x", price_min=500, auth_path=logged_in_env()))
+        none = asyncio.run(tools.search("x", auth_path=logged_in_env()))
+    assert [p["price_sar"] for p in both["posts"]] == [500, 1500], both["posts"]
+    assert [p["price_sar"] for p in low["posts"]] == [500, 1500, 77000], low["posts"]
+    assert none["count"] == len(prices), "without a price filter nothing may be dropped"
+    print("  OK  posts outside the price range are dropped")
+
+
+def test_price_zero_means_no_price():
+    from haraj_mcp.tools import _compact
+    from haraj.models import Post
+    c = _compact(Post.model_validate(raw_post(price={"formattedPrice": "0", "inputPrice": "0"})))
+    assert c["has_price"] is False and c["price_sar"] is None, c
+    print("  OK  price 0 is reported as no price")
+
+
 def main() -> int:
     for name, test in list(globals().items()):
         if name.startswith("test_"):
