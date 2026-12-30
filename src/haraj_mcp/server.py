@@ -36,7 +36,7 @@ READ_ONLY = ToolAnnotations(
     idempotentHint=True,
     openWorldHint=True,
 )
-# check_auth only reads the local .env file — no network, no open world.
+# check_auth only reads the local login file — no network, no open world.
 READ_ONLY_LOCAL = ToolAnnotations(
     readOnlyHint=True,
     destructiveHint=False,
@@ -70,7 +70,7 @@ Tools mirror the actual operations the live site exposes (captured
 2026-08-17). Every argument matches what the live front end sends in
 its GraphQL calls — no hallucinated filters.
 
-Login (.env) is only needed for: follow_user, is_following_user,
+A login (`haraj-mcp login`) is only needed for: follow_user, is_following_user,
 is_following_tag, notes, outgoing_buy_requests, user_mention_suggestions
 and locker_shipment_offer. Everything else works logged out.
 
@@ -109,7 +109,7 @@ Account:
   - notes(set_read?)                   notifications (the bell)
   - outgoing_buy_requests(page?)       escrow history
   - is_following_tag(tag)              bool
-  - check_auth()                       verify .env credentials
+  - check_auth()                       is the saved login still valid?
 """
 
 
@@ -497,7 +497,7 @@ def build_server() -> FastMCP:
 
     # ----- 21. check_auth -----
     @mcp.tool(name="check_auth", annotations=READ_ONLY_LOCAL, description=(
-        "Verify the JWT and lastRequestId in .env are still valid. "
+        "Check whether the saved Haraj login is still valid. "
         "Returns {ok, expires_at, seconds_remaining, user_id} or "
         "{ok: false, error} if the JWT is missing or expired."
     ))

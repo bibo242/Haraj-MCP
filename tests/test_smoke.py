@@ -676,6 +676,92 @@ def test_post_images_explains_when_there_is_nothing_to_show():
     print("  OK  post_images explains missing posts and photos")
 
 
+# --- 21. login command and automatic renewal ---
+
+EXPIRED = make_jwt({"id": "1", "exp": time.time() - 60})
+FRESH = make_jwt({"id": "1", "exp": time.time() + 3600})
+
+
+def run_login(env: str, answer) -> int:
+    from haraj_mcp.login import login
+    with patch.dict("os.environ", {"HARAJ_MCP_ENV": env}), fake_haraj(answer), \
+            patch("builtins.input", return_value="0500000000"), \
+            patch("getpass.getpass", return_value="s3cret-pass"):
+        return login()
+
+
+def test_login_saves_the_tokens_but_never_the_password():
+    from haraj_mcp.auth import load_auth_from_env
+    env = write_env(OTHER="keep me", HARAJ_JWT=EXPIRED, LAST_REQUEST_ID="1:2:3")
+    sent = []
+
+    def answer(request):
+        sent.append(graphql(request))
+        return data(login={"status": 200, "accessToken": FRESH, "refreshToken": "r1"})
+
+    assert run_login(env, answer) == 0
+    assert sent[0][1]["username"] == "0500000000" and sent[0][1]["password"] == "s3cret-pass"
+    saved = Path(env).read_text(encoding="utf-8")
+    assert "s3cret-pass" not in saved and "0500000000" not in saved
+    assert "OTHER=keep me" in saved and EXPIRED not in saved
+    assert Path(env).stat().st_mode & 0o777 == 0o600, "only the user may read the tokens"
+    auth = load_auth_from_env(env)
+    assert (auth.jwt, auth.refresh_token, auth.last_request_id) == (FRESH, "r1", "")
+    print("  OK  login saves the tokens, not the password")
+
+
+def test_refused_login_changes_nothing_and_is_sent_once():
+    env = write_env(HARAJ_JWT=EXPIRED)
+    before, calls = Path(env).read_text(encoding="utf-8"), []
+
+    def answer(request):
+        calls.append(request)
+        return data(login={"status": 403, "accessToken": "", "message": "wrong password"})
+
+    assert run_login(env, answer) == 1
+    assert Path(env).read_text(encoding="utf-8") == before
+    assert len(calls) == 1, "retrying a wrong password can lock the account"
+    print("  OK  a refused login changes nothing")
+
+
+def test_expired_login_renews_itself_once():
+    from haraj_mcp import tools
+    env = write_env(HARAJ_JWT=EXPIRED, HARAJ_REFRESH_TOKEN="r1")
+    ops = []
+
+    def answer(request):
+        op, variables = graphql(request)
+        ops.append(op)
+        if op == "refreshAccessToken":
+            assert variables == {"refreshToken": "r1"}
+            return data(refreshAccessToken={"status": 200, "accessToken": FRESH, "refreshToken": "r2"})
+        if op == "notes":
+            assert request.headers["authorization"] == f"Bearer {FRESH}"
+        return data()
+
+    async def together():
+        return await asyncio.gather(tools.notes(auth_path=env), tools.notes(auth_path=env))
+
+    with fake_haraj(answer):
+        asyncio.run(tools.search("x", auth_path=env))
+        assert ops == ["search"], "public tools must not spend the refresh token"
+        for out in asyncio.run(together()):
+            assert "error" not in out, out
+    assert ops.count("refreshAccessToken") == 1, "two calls at once must renew only once"
+    saved = Path(env).read_text(encoding="utf-8")
+    assert "r2" in saved and FRESH in saved and "r1" not in saved
+    print("  OK  an expired login renews itself once")
+
+
+def test_refused_renewal_says_how_to_log_in():
+    from haraj_mcp import tools
+    env = write_env(HARAJ_JWT=EXPIRED, HARAJ_REFRESH_TOKEN="dead")
+    with fake_haraj(lambda request: data(refreshAccessToken={"status": 403, "message": "no"})):
+        out = asyncio.run(tools.notes(auth_path=env))
+    assert out["ok"] is False and "haraj-mcp login" in out["error"], out
+    print("  OK  a refused renewal says to log in again")
+
+
 def main() -> int:
     for name, test in list(globals().items()):
         if name.startswith("test_"):

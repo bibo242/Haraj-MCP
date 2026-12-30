@@ -40,7 +40,7 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 
 ### Bootstrapping (the agent runs these first)
 
-**1. `check_auth()`** — sanity check. "Is my token still good, or do I need to tell the user to refresh it?" If `seconds_remaining < 86400` (1 day), warn the user. If the token has expired, the server's auth-gated tools will return errors and the user needs to update `.env` and restart the server.
+**1. `check_auth()`** — sanity check. "Is my token still good, or do I need to tell the user to refresh it?" A login made with `haraj-mcp login` renews itself. If an account tool still reports an expired login, ask the user to run `haraj-mcp login` in a terminal; never ask for the password in the chat.
 
 **2. `trending_keywords(range_in_days=7)`** — "What's the market buzzing about?" Returns 20 terms. The agent might say *"RTX 4090 is trending, want me to find current listings?"* Use `range_in_days=1` for today's pulse, `30` for monthly trends.
 

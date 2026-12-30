@@ -471,3 +471,24 @@ GET_USER_MENTION_SUGGESTIONS_QUERY = """
       getUserMentionSuggestions { userId, username, handler }
     }
 """
+
+
+# -------------------------------------------------------------------------
+# Login and token renewal. Not part of the browser capture: the shape comes
+# from Harajium (MIT, github.com/mohdmot/Harajium).
+# -------------------------------------------------------------------------
+LOGIN_MUTATION = """
+    mutation login($username: String!, $password: String!, $oldToken: String!) {
+      login(username: $username, password: $password, oldRefreshToken: $oldToken) {
+        accessToken, refreshToken, status, message
+      }
+    }
+"""
+
+REFRESH_ACCESS_TOKEN_MUTATION = """
+    mutation RefreshAccessToken($refreshToken: String!) {
+      refreshAccessToken(refreshToken: $refreshToken) {
+        accessToken, refreshToken, status, message
+      }
+    }
+"""
