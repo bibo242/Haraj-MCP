@@ -439,6 +439,34 @@ def test_similar_posts_are_grouped_and_compact():
     print("  OK  similar_posts returns compact groups")
 
 
+# --- login setup ---
+
+def test_login_values_are_read_forgivingly():
+    from haraj_mcp.auth import AuthError, load_auth_from_env
+    pasted = load_auth_from_env(write_env(HARAJ_JWT="Bearer eyJ.a.b", LAST_REQUEST_ID="1:2:3"))
+    assert pasted.authorization_header() == "Bearer eyJ.a.b", "'Bearer ' must not be doubled"
+
+    example = (ROOT / ".env.example").read_text(encoding="utf-8")
+    jwt = next(l for l in example.splitlines() if l.startswith("HARAJ_JWT=")).partition("=")[2]
+    try:
+        load_auth_from_env(write_env(HARAJ_JWT=jwt, LAST_REQUEST_ID="1:2:3"))
+        raise SystemExit("the untouched example token was accepted")
+    except AuthError as exc:
+        assert "not set" in str(exc)
+
+    with patch.dict("os.environ", {"HARAJ_JWT": "eyJ.env.b", "LAST_REQUEST_ID": "1:2:3"}):
+        assert load_auth_from_env(write_env(HARAJ_JWT="eyJ.file.b")).jwt == "eyJ.env.b"
+    print("  OK  login values: Bearer prefix, untouched example and environment variables")
+
+
+def test_unrelated_env_file_does_not_hide_the_login():
+    from haraj_mcp.auth import load_auth_from_env
+    home, cwd = Path(logged_in_env()).parent, Path(write_env(OTHER_APP="1")).parent
+    with patch("pathlib.Path.cwd", return_value=cwd), patch("pathlib.Path.home", return_value=home):
+        assert load_auth_from_env().last_request_id == "1:2:3"
+    print("  OK  an unrelated .env in the working folder is skipped")
+
+
 # --- 14. login is only needed for account tools ---
 
 def test_public_tools_work_without_a_valid_login():

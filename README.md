@@ -139,7 +139,7 @@ The server reads `.env` from `cwd`, so secrets stay in the project directory and
 
 ### Custom `.env` location
 
-Set `HARAJ_MCP_ENV=/path/to/.env` in the `env` block of the MCP config.
+Set `HARAJ_MCP_ENV=/path/to/.env` in the `env` block of the MCP config. You can also put `HARAJ_JWT` and `LAST_REQUEST_ID` there directly; they win over any `.env` file.
 
 ## Example agent prompts
 
