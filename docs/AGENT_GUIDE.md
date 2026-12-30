@@ -51,7 +51,7 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 
 **4. `related_tags(tag="حراج السيارات")`** — cities with counts. Answers "where is most of the supply?" Returns sorted list like `[(الرياض, 435607), (جده, 173302), (الشرقيه, 123480), ...]`. The agent picks a city to filter on next.
 
-**5. `fetch_feed(tag="حراج الأجهزة", city="الشرقيه", page=0, before_update_date=None, limit=21)`** — the workhorse. Powers the homepage. Pagination uses `before_update_date` cursor (Unix seconds). Use this for "show me what's listed in category X right now".
+**5. `fetch_feed(tag="حراج الأجهزة", city="الشرقيه", page=0, limit=21)`** — the workhorse. Powers the homepage. Use this for "show me what's listed in category X right now".
 
 **6. `promoted_posts(tag="حراج الأجهزة")`** — the carousel of paid/featured posts. Useful for "what's being pushed right now" — agents can use this to gauge if a category is being monetized (a sign of high demand).
 
@@ -162,7 +162,7 @@ Different operations paginate differently. The agent needs to know which is whic
 
 | Tool | Pagination | Cursor field |
 |------|-----------|--------------|
-| `fetch_feed` | `page` (int) + `before_update_date` (Unix sec) | `before_update_date` = last item's `update_date` |
+| `fetch_feed` | `page` (int) only | `has_next_page` bool |
 | `search` | `page` (int) only | `hasNextPage` bool |
 | `comments` | `page` (int) | `hasNextPage`, `hasPreviousPage` |
 | `sellers_list` | `page` (int) | `hasNextPage`, `hasPreviousPage` |
@@ -171,7 +171,7 @@ Different operations paginate differently. The agent needs to know which is whic
 | `related_tags`, `search_suggest`, `trending_keywords`, `notes`, `is_following_*` | none | – |
 | `live_streams` | `data.page_info.next_last_key` (opaque) | pass back as `last_key` query param |
 
-For `fetch_feed`, when `has_next_page` is true in the response, take the last item's `update_date`, call again with `before_update_date=<that value>` and `page=0`. The live site actually uses `page=2,3,4...` (skipping page=1) but the cursor approach is more reliable.
+Pages count from 0. While the reply says there is a next page, call again with `page` one higher.
 
 ---
 

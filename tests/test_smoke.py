@@ -333,9 +333,6 @@ def test_tool_descriptors_mention_real_args():
     assert "during_date" in search_desc or "duringDate" in search_desc, (
         "search tool description should mention during_date"
     )
-    # fetch_feed must mention the cursor field
-    feed_desc = tools["fetch_feed"].description
-    assert "before_update_date" in feed_desc, "fetch_feed should mention before_update_date cursor"
     # search_suggest must say "prefix" (not "initial_chars")
     suggest_desc = tools["search_suggest"].description
     assert "prefix" in suggest_desc
@@ -533,6 +530,29 @@ def test_follow_user_is_never_sent_twice():
             asyncio.run(tools.search("x", auth_path=logged_in_env()))
         assert len(calls) == 4, "reads must still be retried"
     print("  OK  follow_user is sent once, reads are retried")
+
+
+# --- 16. paging ---
+
+def test_second_page_is_not_a_copy_of_the_first():
+    """Haraj counts pages from 1 and answers page 0 as page 1; the tools count from 0."""
+    from haraj_mcp import tools
+    sent = []
+
+    def answer(request):
+        sent.append(graphql(request))
+        return data()
+
+    with fake_haraj(answer):
+        for page in (0, 1):
+            asyncio.run(tools.fetch_feed("t", page=page, auth_path=logged_in_env()))
+            asyncio.run(tools.search("x", page=page, auth_path=logged_in_env()))
+            asyncio.run(tools.comments(1, page=page, auth_path=logged_in_env()))
+            asyncio.run(tools.sellers_list(["t"], page=page, auth_path=logged_in_env()))
+    for op in ("posts", "search", "comments", "sellersList"):
+        pages = [variables["page"] for name, variables in sent if name == op]
+        assert pages == [1, 2], f"{op} asked Haraj for pages {pages}"
+    print("  OK  the first two pages are Haraj's pages 1 and 2")
 
 
 def main() -> int:

@@ -32,7 +32,7 @@ Claude Desktop / Cursor / opencode
 ### Feed / search
 | Tool | Purpose |
 |------|---------|
-| `fetch_feed(tag, city?, cities?, page?, before_update_date?, limit?)` | Tag-based feed (homepage + category pages). `before_update_date` is the cursor — pass the last item's `update_date` to get the next page (`updateDate` with `full=True`). |
+| `fetch_feed(tag, city?, cities?, page?, limit?)` | Tag-based feed (homepage + category pages) |
 | `search(keyword, cities?, city?, tag?, tags?, during_date?, near?, ...)` | Keyword search. `during_date` accepts `1days`/`3days`/`1week`/`1months`. `near` is a geohash `@lat,lon`. |
 | `promoted_posts(tag)` | Promoted-post carousel for a tag |
 | `sellers_list(tags, page?)` | Sellers per tag (real estate etc.) |

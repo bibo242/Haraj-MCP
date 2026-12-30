@@ -94,18 +94,13 @@ async def fetch_feed(
     cities: list[str] | None = None,
     page: int = 0,
     limit: int = 21,
-    before_update_date: int | None = None,
     only_with_image: bool = True,
     only_with_video: bool = False,
     order_main_by_post_id: bool = False,
     full: bool = False,
     auth_path: str | None = None,
 ) -> dict:
-    """Fetch the post feed for a tag (e.g. 'حراج السيارات', 'أجهزة كمبيوتر').
-
-    `before_update_date` is the cursor for pagination — pass the last
-    item's `update_date` to get the next batch.
-    """
+    """Fetch the post feed for a tag (e.g. 'حراج السيارات', 'أجهزة كمبيوتر')."""
     auth, err = _auth_or_error(auth_path)
     if err:
         return err
@@ -113,7 +108,6 @@ async def fetch_feed(
         async with _client(auth) as client:
             data = await client.fetch_feed(
                 tag, city=city, cities=cities, page=page, limit=min(max(limit, 1), 100),
-                before_update_date=before_update_date,
                 only_with_image=only_with_image,
                 only_with_video=only_with_video,
                 order_main_by_post_id=order_main_by_post_id,

@@ -178,6 +178,8 @@ class HarajClient:
     # =========================================================================
     # Tool methods — one per real haraj operation. Argument lists mirror
     # what the live site actually sends in the captured requests.
+    # Pages count from 0 here and from 1 at Haraj, which answers page 0 as
+    # page 1, hence `page + 1`.
     # =========================================================================
 
     # 1. posts (FetchAds) — homepage/tag feed.
@@ -189,27 +191,20 @@ class HarajClient:
         cities: Optional[list[str]] = None,
         page: int = 0,
         limit: Optional[int] = None,
-        before_update_date: Optional[int] = None,
         only_with_image: bool = True,
         only_with_video: bool = False,
         order_main_by_post_id: bool = False,
     ) -> dict:
-        """Fetch the post feed for a tag (or all tags if tag is None).
-
-        `before_update_date` is the cursor: pass the last item's `updateDate`
-        from the previous page to get the next batch.
-        """
+        """Fetch the post feed for a tag."""
         variables: dict[str, Any] = {
             "tag": tag,
-            "page": page,
+            "page": page + 1,
             "limit": limit if limit is not None else self._limit,
         }
         if city:
             variables["city"] = city
         if cities:
             variables["cities"] = [c for c in cities if c]
-        if before_update_date is not None:
-            variables["beforeUpdateDate"] = before_update_date
         if only_with_image:
             variables["onlyWithImage"] = True
         if only_with_video:
@@ -297,7 +292,7 @@ class HarajClient:
         """
         variables: dict[str, Any] = {
             "search": keyword,
-            "page": page,
+            "page": page + 1,
             "limit": limit if limit is not None else self._limit,
         }
         if cities:
@@ -386,7 +381,7 @@ class HarajClient:
             {
                 "postId": post_id,
                 "commentsId": None,
-                "page": page,
+                "page": page + 1,
                 "token": self._token,
                 "newestFirst": newest_first,
                 "oldestFirst": oldest_first,
@@ -441,7 +436,7 @@ class HarajClient:
     ) -> dict:
         payload = await self._query(
             "sellersList", SELLERS_LIST_QUERY,
-            {"tags": tags, "page": page},
+            {"tags": tags, "page": page + 1},
         )
         return payload.get("sellersList") or {}
 

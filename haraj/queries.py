@@ -12,8 +12,8 @@ Notable quirks captured from the live wire:
   - The `carExtraInfo` arg in the Search op is declared as `$carExtraInfo`
     (lower-case variable) but used as `CarExtraInfo: $carExtraInfo` in
     the body (upper-case). Preserved.
-  - `posts` paginates with a `beforeUpdateDate` cursor; `search` paginates
-    with a plain `page` int.
+  - Pages count from 1 and page 0 is answered as page 1. `beforeUpdateDate`
+    on `posts` had no effect when tried live (2026-12-30).
 """
 
 # The `PostFields` fragment is the same shape across nearly every query.
@@ -165,8 +165,6 @@ SEARCH_QUERY = """
 
 # -------------------------------------------------------------------------
 # 2. posts — the homepage/tag-feed operation. (FetchAds)
-# Paginates with `beforeUpdateDate` (Unix seconds cursor). Page 1 is
-# reserved for promoted content and is skipped.
 # -------------------------------------------------------------------------
 POSTS_QUERY = """
     query FetchAds(
