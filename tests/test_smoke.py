@@ -29,7 +29,7 @@ import time
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
 
@@ -505,6 +505,34 @@ def test_account_tools_ask_for_login_without_calling_haraj():
             assert out.get("ok") is False and "expired" in out["error"], out
     assert not calls, "an expired login must be reported before calling Haraj"
     print("  OK  account tools report an expired login")
+
+
+# --- 15. retries ---
+
+def test_follow_user_is_never_sent_twice():
+    from haraj_mcp import tools
+    calls = []
+
+    def lost_reply(request):
+        calls.append(request)
+        raise httpx.ReadTimeout("reply lost", request=request)
+
+    def server_error(request):
+        calls.append(request)
+        return httpx.Response(502)
+
+    with patch("haraj.client.HarajClient._sleep_backoff", AsyncMock()):
+        for answer in (lost_reply, server_error):
+            calls.clear()
+            with fake_haraj(answer):
+                out = asyncio.run(tools.follow_user("a", auth_path=logged_in_env()))
+            assert out["ok"] is False
+            assert len(calls) == 1, f"a toggle sent {len(calls)} times can undo itself"
+        calls.clear()
+        with fake_haraj(server_error):
+            asyncio.run(tools.search("x", auth_path=logged_in_env()))
+        assert len(calls) == 4, "reads must still be retried"
+    print("  OK  follow_user is sent once, reads are retried")
 
 
 def main() -> int:

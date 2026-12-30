@@ -403,7 +403,8 @@ def build_server() -> FastMCP:
     # ----- 15. follow_user -----
     @mcp.tool(name="follow_user", annotations=FOLLOW_MUTATION, description=(
         "Follow (or unfollow) a user. Required: username. Returns the new "
-        "is_following state."
+        "is_following state. After an error, call is_following_user before "
+        "trying again: the change may already have been made."
     ))
     async def _follow_user(
         username: Annotated[str, Field(description=(
