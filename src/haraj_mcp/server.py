@@ -20,6 +20,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from haraj.constants import REGIONS
 from haraj_mcp import tools
 
 
@@ -57,6 +58,9 @@ FOLLOW_MUTATION = ToolAnnotations(
     idempotentHint=False,
     openWorldHint=True,
 )
+
+
+REGION_NAMES = "Use these exact names: " + "، ".join(REGIONS) + "."
 
 
 SERVER_INSTRUCTIONS = """\
@@ -132,10 +136,10 @@ def build_server() -> FastMCP:
             "'حراج الأجهزة' (devices)."
         ))],
         city: Annotated[str | None, Field(description=(
-            "Single Arabic region name to filter by, e.g. 'الشرقيه'."
+            f"Single region to filter by. {REGION_NAMES}"
         ))] = None,
         cities: Annotated[list[str] | None, Field(description=(
-            "List of Arabic region names to filter by (multi-city)."
+            f"Regions to filter by. {REGION_NAMES}"
         ))] = None,
         page: Annotated[int, Field(description="Zero-based page index.")] = 0,
         limit: Annotated[int, Field(description=(
@@ -225,10 +229,12 @@ def build_server() -> FastMCP:
             "Search keyword (Arabic or English), e.g. 'RTX 4090' or 'شاشة'."
         ))],
         cities: Annotated[list[str] | None, Field(description=(
-            "List of Arabic region names to filter by."
+            "Regions to filter by. Without one, common keywords return only "
+            "listings near the server's own location, so to cover the country "
+            f"search region by region. {REGION_NAMES}"
         ))] = None,
         city: Annotated[str | None, Field(description=(
-            "Single Arabic region name to filter by."
+            f"Single region to filter by. {REGION_NAMES}"
         ))] = None,
         tag: Annotated[str | None, Field(description=(
             "Restrict the search to a single Arabic tag."
@@ -251,7 +257,9 @@ def build_server() -> FastMCP:
             "If true, hides dealer posts (real-estate filter)."
         ))] = False,
         order_by_post_id: Annotated[bool, Field(description=(
-            "Order results by post id instead of relevance/date."
+            "Newest posts first, nationwide. Only for one-word keywords that "
+            "are a Haraj category, such as 'كامري': for others, such as "
+            "'RTX 4090', Haraj then ignores the keyword."
         ))] = False,
         during_date: Annotated[str | None, Field(description=(
             "Time window: '1days', '3days', '1week', or '1months'."

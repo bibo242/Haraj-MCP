@@ -619,6 +619,20 @@ def test_posts_without_photos_are_included_by_default():
     print("  OK  posts without photos are included unless asked otherwise")
 
 
+# --- 19. regions ---
+
+def test_agent_is_told_the_region_names_that_work():
+    from haraj_mcp.server import build_server
+    tools = {t.name: t.inputSchema["properties"] for t in asyncio.run(build_server().list_tools())}
+    for tool in ("search", "fetch_feed"):
+        for param in ("city", "cities"):
+            text = tools[tool][param]["description"]
+            assert "المدينة" in text and "الباحة" in text, f"{tool}.{param} does not list the regions"
+            # these spellings return nothing
+            assert "المدينه" not in text and "الباحه" not in text
+    print("  OK  region names are listed in the schema")
+
+
 def main() -> int:
     for name, test in list(globals().items()):
         if name.startswith("test_"):
