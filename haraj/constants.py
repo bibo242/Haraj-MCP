@@ -32,33 +32,10 @@ SEC_CH_UA_FULL_VERSION_LIST = (
     '"Brave";v="149.0.0.0", "Chromium";v="149.0.0.0", "Not)A;Brand";v="24.0.0.0"'
 )
 
-# The 13 Saudi administrative regions + 6 city-level values the live API
-# actually accepts in the `city` / `cities: [String]` filter. Spellings match
-# the live capture exactly (note the missing ة on مكه, الشرقيه, الباحه,
-# الحدود الشماليه — that's how the server expects them).
-SAUDI_REGIONS: dict[str, str] = {
-    # 13 administrative regions
-    "الرياض": "Riyadh",
-    "مكه": "Makkah",
-    "المدينه": "Madinah",
-    "الشرقيه": "Eastern Province",
-    "القصيم": "Qassim",
-    "عسير": "Asir",
-    "تبوك": "Tabuk",
-    "حائل": "Hail",
-    "جازان": "Jazan",
-    "نجران": "Najran",
-    "الباحه": "Al Bahah",
-    "الحدود الشماليه": "Northern Borders",
-    "الجوف": "Al Jawf",
-    # 6 city-level values the live site accepts as if they were regions
-    "الطايف": "Taif",
-    "جده": "Jeddah",
-    "حفر الباطن": "Hafr Al-Batin",
-    "الدرعية": "Diriyah",
-    "قلوة": "Qalwah",
-    "ينبع": "Yanbu",
-    "عرعر": "Arar",
-}
-
-ALL_REGIONS_KEY = "all"  # sentinel: empty list in the GraphQL variables = no region filter
+# Names the `city` / `cities` filters accept, each tried live on 2026-12-30.
+# The spelling matters: "المدينه" and "الباحه" return nothing.
+REGIONS = (
+    "الرياض", "مكه", "جده", "الطايف", "المدينة", "ينبع", "الشرقيه", "حفر الباطن",
+    "القصيم", "أبها", "تبوك", "حائل", "جيزان", "نجران", "الباحة", "الجوف", "عرعر",
+    "الكويت", "البحرين", "الإمارات",
+)

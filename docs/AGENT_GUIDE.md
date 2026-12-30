@@ -61,7 +61,7 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 
 **8. `search(keyword="RTX 4090", cities=["الشرقيه"], during_date="1week", only_with_image=True, near=None, ...)`** — **the primary tool**. Variables the live site actually sends:
 - `keyword` (required)
-- `cities` or `city` (location filter)
+- `cities` or `city` (location filter). Without one, common keywords return only listings near the server's own location; search region by region to cover the country
 - `tag` (single sub-category like `أجهزة كمبيوتر`)
 - `tags` (array, valid but never used in practice)
 - `during_date` (`"1days"`, `"3days"`, `"1week"`, `"1months"`) — recency filter
@@ -70,7 +70,7 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 - `only_with_image` (default false)
 - `only_with_video` (default false)
 - `hide_show_rooms` (default false; if true, hides dealer posts)
-- `order_by_post_id` (newest-first when true)
+- `order_by_post_id` (newest first and nationwide, but Haraj ignores the keyword unless it is a category such as `كامري`)
 - `page`, `limit`
 
 The agent uses this for: *"find me RTX 4090 in الشرقية from the last week with photos"*.
