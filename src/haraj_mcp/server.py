@@ -122,7 +122,7 @@ def build_server() -> FastMCP:
         "Required: tag (Arabic category name like 'حراج السيارات' or 'حراج الأجهزة'). "
         "Optional: city (Arabic region like 'الشرقيه'), cities (list of regions), "
         "page (default 0), limit (default 21), only_with_image "
-        "(default true), only_with_video (default false), order_main_by_post_id "
+        "(default false), only_with_video (default false), order_main_by_post_id "
         "(default false), full (return full Post objects, default false = compact). "
         "Returns {count, has_next_page, view_options, posts}."
     ))
@@ -139,11 +139,12 @@ def build_server() -> FastMCP:
         ))] = None,
         page: Annotated[int, Field(description="Zero-based page index.")] = 0,
         limit: Annotated[int, Field(description=(
-            "Number of posts to return (clamped to 1-100)."
+            "Number of posts to return. Haraj sends about 21 per page at "
+            "most; use page to get more."
         ))] = 21,
         only_with_image: Annotated[bool, Field(description=(
             "Only return posts that have at least one image."
-        ))] = True,
+        ))] = False,
         only_with_video: Annotated[bool, Field(description=(
             "Only return posts that have a video."
         ))] = False,
@@ -212,7 +213,7 @@ def build_server() -> FastMCP:
     # ----- 5. search -----
     @mcp.tool(name="search", annotations=READ_ONLY, description=(
         "Search haraj by keyword. Required: keyword. Optional: cities (list), city, "
-        "tag, tags (list), page, limit, only_with_image (default true), "
+        "tag, tags (list), page, limit, only_with_image (default false), "
         "only_with_video (default false), hide_show_rooms (default false), "
         "order_by_post_id (default false), during_date ('1days'|'3days'|'1week'|'1months'), "
         "near ('@lat,lon' e.g. '@26.4336,50.1116'), price_min, price_max (SAR; pages can "
@@ -237,11 +238,12 @@ def build_server() -> FastMCP:
         ))] = None,
         page: Annotated[int, Field(description="Zero-based page index.")] = 0,
         limit: Annotated[int, Field(description=(
-            "Number of posts to return (clamped to 1-100)."
+            "Number of posts to return. Haraj sends about 21 per page at "
+            "most; use page to get more."
         ))] = 21,
         only_with_image: Annotated[bool, Field(description=(
             "Only return posts that have at least one image."
-        ))] = True,
+        ))] = False,
         only_with_video: Annotated[bool, Field(description=(
             "Only return posts that have a video."
         ))] = False,

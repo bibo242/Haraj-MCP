@@ -191,7 +191,7 @@ class HarajClient:
         cities: Optional[list[str]] = None,
         page: int = 0,
         limit: Optional[int] = None,
-        only_with_image: bool = True,
+        only_with_image: bool = False,
         only_with_video: bool = False,
         order_main_by_post_id: bool = False,
     ) -> dict:
@@ -277,7 +277,7 @@ class HarajClient:
         tags: Optional[list[str]] = None,
         page: int = 0,
         limit: Optional[int] = None,
-        only_with_image: bool = True,
+        only_with_image: bool = False,
         only_with_video: bool = False,
         hide_show_rooms: bool = False,
         order_by_post_id: bool = False,

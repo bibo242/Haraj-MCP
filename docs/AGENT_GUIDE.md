@@ -67,7 +67,7 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 - `during_date` (`"1days"`, `"3days"`, `"1week"`, `"1months"`) — recency filter
 - `near` (geohash `"@lat,lon"`) — geographic radius
 - `price_min`, `price_max` (SAR) — leaves out posts without a price. Haraj does not apply it to cars, so the server drops the rest itself: a page can be short or empty while `has_next_page` is still true
-- `only_with_image` (default true)
+- `only_with_image` (default false)
 - `only_with_video` (default false)
 - `hide_show_rooms` (default false; if true, hides dealer posts)
 - `order_by_post_id` (newest-first when true)

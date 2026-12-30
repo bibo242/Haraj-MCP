@@ -94,7 +94,7 @@ async def fetch_feed(
     cities: list[str] | None = None,
     page: int = 0,
     limit: int = 21,
-    only_with_image: bool = True,
+    only_with_image: bool = False,
     only_with_video: bool = False,
     order_main_by_post_id: bool = False,
     full: bool = False,
@@ -107,7 +107,7 @@ async def fetch_feed(
     try:
         async with _client(auth) as client:
             data = await client.fetch_feed(
-                tag, city=city, cities=cities, page=page, limit=min(max(limit, 1), 100),
+                tag, city=city, cities=cities, page=page, limit=max(limit, 1),
                 only_with_image=only_with_image,
                 only_with_video=only_with_video,
                 order_main_by_post_id=order_main_by_post_id,
@@ -192,7 +192,7 @@ async def search(
     tags: list[str] | None = None,
     page: int = 0,
     limit: int = 21,
-    only_with_image: bool = True,
+    only_with_image: bool = False,
     only_with_video: bool = False,
     hide_show_rooms: bool = False,
     order_by_post_id: bool = False,
@@ -214,7 +214,7 @@ async def search(
             result = await client.search(
                 keyword,
                 cities=cities, city=city, tag=tag, tags=tags,
-                page=page, limit=min(max(limit, 1), 100),
+                page=page, limit=max(limit, 1),
                 only_with_image=only_with_image,
                 only_with_video=only_with_video,
                 hide_show_rooms=hide_show_rooms,
