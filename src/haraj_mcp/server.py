@@ -92,6 +92,7 @@ Feed / search:
 
 Post detail:
   - get_post_details(post_id)          one post by id
+  - post_images(post_id)               the photos, as pictures you can see
   - similar_posts(post_id)             related listings, for comparing prices
   - post_like_info(post_id)            {is_like, total, is_following}
   - comments(post_id)                  comment list
@@ -301,6 +302,17 @@ def build_server() -> FastMCP:
         ))] = True,
     ) -> dict:
         return await tools.get_post_details(post_id, full=full, auth_path=env_path)
+
+    @mcp.tool(name="post_images", annotations=READ_ONLY, description=(
+        "Look at a post's photos: returns the pictures themselves, not links. "
+        "Use it to judge condition or to compare the item with its description. "
+        "Required: post_id. Optional: max_images (default 3, at most 5)."
+    ))
+    async def _post_images(  # no return type: FastMCP would try to describe pictures as JSON
+        post_id: Annotated[int, Field(description="Haraj post id.")],
+        max_images: Annotated[int, Field(description="How many photos to load (1-5).")] = 3,
+    ):
+        return await tools.post_images(post_id, max_images=max_images, auth_path=env_path)
 
     @mcp.tool(name="similar_posts", annotations=READ_ONLY, description=(
         "Listings similar to a post, grouped by tag and city, as compact "

@@ -624,6 +624,37 @@ def test_agent_is_told_the_region_names_that_work():
     print("  OK  region names are listed in the schema")
 
 
+# --- 20. photos ---
+
+def test_post_images_returns_pictures_without_leaking_the_login():
+    from haraj_mcp.server import build_server
+    photos = [f"https://mimg6cdn.haraj.com.sa/{name}.jpg" for name in ("a", "gone", "c", "d")]
+    seen = []
+
+    def answer(request):
+        if request.url.host == "graphql.haraj.com.sa":
+            return data(posts={"items": [raw_post(id=42, imagesList=photos)]})
+        seen.append(request)
+        if "gone" in request.url.path:
+            return httpx.Response(404)
+        return httpx.Response(200, content=b"JPEG", headers={"content-type": "image/jpeg"})
+
+    with patch.dict("os.environ", {"HARAJ_MCP_ENV": logged_in_env()}), fake_haraj(answer):
+        out = asyncio.run(build_server().call_tool("post_images", {"post_id": 42, "max_images": 3}))
+    assert [(c.type, c.mimeType, base64.b64decode(c.data)) for c in out] == [("image", "image/jpeg", b"JPEG")] * 2, out
+    assert len(seen) == 3, "max_images must limit the downloads"
+    assert all("authorization" not in r.headers for r in seen), "the login must not be sent to the image host"
+    print("  OK  post_images returns the pictures and keeps the login private")
+
+
+def test_post_images_explains_when_there_is_nothing_to_show():
+    from haraj_mcp import tools
+    with fake_haraj(lambda request: data(posts={"items": [raw_post(id=1)]})):
+        assert "no photos" in asyncio.run(tools.post_images(1, auth_path=logged_in_env()))["error"]
+        assert "not found" in asyncio.run(tools.post_images(2, auth_path=logged_in_env()))["error"]
+    print("  OK  post_images explains missing posts and photos")
+
+
 def main() -> int:
     for name, test in list(globals().items()):
         if name.startswith("test_"):

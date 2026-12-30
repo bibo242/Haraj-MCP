@@ -19,6 +19,7 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 | 7 | `sellers_list` | Sellers in a tag (real estate etc.) | "Who are the top sellers in this category?" |
 | 8 | `search` | Keyword search with real filters | "Find RTX 4090 under 2500 SAR" |
 | 9 | `get_post_details` | One post by id | "Tell me more about this listing" |
+| – | `post_images` | The photos, as pictures | "Does it look damaged?" |
 | – | `similar_posts` | Related listings by tag and city | "Is this price normal?" |
 | 10 | `post_like_info` | {is_like, total, is_following} | "Is this popular / am I following?" |
 | 11 | `comments` | Comment list | "What are people saying about this?" |
@@ -78,6 +79,8 @@ The agent uses this for: *"find me RTX 4090 in الشرقية from the last week
 ### Per-post operations
 
 **9. `get_post_details(post_id=185354313)`** — fetch one post: full description, price, seller, all images. Pass `full=False` for a compact summary.
+
+**`post_images(post_id=185354313, max_images=3)`** — the photos themselves, as pictures the agent can see. Use it to judge condition, or to check that the item matches its description.
 
 **`similar_posts(post_id=185354313)`** — listings similar to that post, as `groups` of `{tag, city, posts}` with compact summaries. The agent uses this to compare prices.
 
@@ -232,6 +235,6 @@ Agent: calls `live_streams()` and lists the open streams with their viewer count
 
 ## Image viewing
 
-Compact results include `thumb_urls: list[str]` (up to 3 image URLs) and `image_count: int` (total). The agent can pass any of those URLs to its vision tool to view the post's photos. The 3-URL cap keeps listing responses small; posts with more than 3 images have the rest available via `full=True` or `get_post_details(post_id)`. Whether the user actually *sees* the images depends on their MCP client supporting vision (Claude Desktop, Cursor, opencode, etc. all do).
+Compact results include `thumb_urls: list[str]` (up to 3 image URLs) and `image_count: int` (total). To look at the photos, the agent calls `post_images(post_id)`. The 3-URL cap keeps listing responses small; posts with more than 3 images have the rest available via `full=True` or `get_post_details(post_id)`. Whether the user actually *sees* the images depends on their MCP client supporting vision (Claude Desktop, Cursor, opencode, etc. all do).
 
 If you want me to add an examples directory with full worked conversations in JSON form (so you can use them as few-shot examples for the agent), say so.

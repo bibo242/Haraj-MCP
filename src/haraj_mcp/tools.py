@@ -11,8 +11,10 @@ For each tool, the `full=True` opt-in flag returns the entire pydantic
 
 from __future__ import annotations
 
+from mcp.server.fastmcp import Image
+
 from haraj.client import HarajClient, HarajError
-from haraj.images import image_urls
+from haraj.images import fetch_images, image_urls
 from haraj.models import Post
 
 from haraj_mcp.auth import AuthError, HarajAuth, jwt_status, load_auth_from_env
@@ -240,6 +242,28 @@ async def get_post_details(
     if post is None:
         return {"ok": False, "error": f"post {post_id} not found", "id": post_id}
     return {"ok": True, "post": _full(post) if full else _compact(post)}
+
+
+async def post_images(
+    post_id: int,
+    max_images: int = 3,
+    auth_path: str | None = None,
+) -> list[Image] | dict:
+    """A post's photos as pictures the agent can see."""
+    auth, err = _auth_or_error(auth_path)
+    if err:
+        return err
+    try:
+        async with HarajClient(auth) as client:
+            post = await client.get_post(post_id)
+    except HarajError as exc:
+        return {"ok": False, "error": str(exc)}
+    if post is None:
+        return {"ok": False, "error": f"post {post_id} not found", "id": post_id}
+    photos = await fetch_images(post, min(max(max_images, 1), 5))
+    if not photos:
+        return {"ok": False, "error": f"no photos could be loaded for post {post_id}", "id": post_id}
+    return [Image(data=content, format=fmt) for fmt, content in photos]
 
 
 async def similar_posts(
@@ -521,6 +545,7 @@ TOOL_NAMES = [
     "is_following_tag",
     "search",
     "get_post_details",
+    "post_images",
     "similar_posts",
     "post_like_info",
     "comments",
