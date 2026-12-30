@@ -1,7 +1,7 @@
 """Smoke tests for haraj-mcp.
 
 Tests:
-  1. All 21 tools register with FastMCP.
+  1. All tools register with FastMCP.
   2. The version URL in constants.py is the live one (2026-08-11).
   3. The sec-ch-ua-platform-version header is in default headers.
   4. The searchSuggest query preserves the initalChars typo.
@@ -20,13 +20,18 @@ Run:    python tests/test_smoke.py
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
-import re
 import subprocess
 import sys
+import tempfile
 import time
-import urllib.parse
+from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
+from unittest.mock import patch
+
+import httpx
 
 # Make src/ importable when running from the project root.
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,7 +42,47 @@ def banner(label: str) -> None:
     print(f"\n=== {label} ===", flush=True)
 
 
-# --- 1. all 21 tools register ---
+def make_jwt(payload: dict) -> str:
+    header = base64.urlsafe_b64encode(b'{"alg":"HS256","typ":"JWT"}').rstrip(b"=").decode()
+    body = base64.urlsafe_b64encode(json.dumps(payload).encode()).rstrip(b"=").decode()
+    return f"{header}.{body}.sig"
+
+
+def write_env(**values: str) -> str:
+    """Write a throwaway .env and return its path."""
+    path = Path(tempfile.mkdtemp()) / ".env"
+    path.write_text("".join(f"{k}={v}\n" for k, v in values.items()), encoding="utf-8")
+    return str(path)
+
+
+def logged_in_env() -> str:
+    return write_env(HARAJ_JWT=make_jwt({"id": "1", "exp": time.time() + 3600}),
+                     LAST_REQUEST_ID="1:2:3")
+
+
+@contextmanager
+def fake_haraj(answer):
+    """Reply to every HTTP request with answer(request) instead of the network."""
+    client = partial(httpx.AsyncClient, transport=httpx.MockTransport(answer))
+    with patch("httpx.AsyncClient", client):
+        yield
+
+
+def graphql(request) -> tuple[str, dict]:
+    """The operation name and variables of a captured request."""
+    return request.url.params["queryName"], json.loads(request.content)["variables"]
+
+
+def data(**fields) -> httpx.Response:
+    return httpx.Response(200, json={"data": fields})
+
+
+def raw_post(**fields) -> dict:
+    return {"id": 1, "title": "t", "postDate": 1, "updateDate": 2, "authorUsername": "seller",
+            "authorId": 1, "URL": "1/x/", "bodyTEXT": "", "price": None, **fields}
+
+
+# --- 1. all tools register ---
 
 def test_server_registers_all_tools():
     from haraj_mcp import tools as t
@@ -51,8 +96,7 @@ def test_server_registers_all_tools():
     extra = names - expected
     assert not missing, f"tools registered in server but missing from TOOL_NAMES: {missing}"
     assert not extra, f"tools in server but not in TOOL_NAMES: {extra}"
-    assert len(names) == 21, f"expected 21 tools, got {len(names)}"
-    print(f"  OK  all 21 tools registered: {sorted(names)}")
+    print(f"  OK  all {len(names)} tools registered: {sorted(names)}")
 
 
 # --- 2. live version URL is set ---
@@ -176,13 +220,7 @@ def test_compact_thumb_cap_at_three():
 # --- 7. JWT validation ---
 
 def test_jwt_validation():
-    import base64, json
     from haraj_mcp.auth import jwt_status
-
-    def make_jwt(payload: dict) -> str:
-        header = base64.urlsafe_b64encode(b'{"alg":"HS256","typ":"JWT"}').rstrip(b"=").decode()
-        body = base64.urlsafe_b64encode(json.dumps(payload).encode()).rstrip(b"=").decode()
-        return f"{header}.{body}.sig"
 
     future = time.time() + 3600
     s = jwt_status(make_jwt({"id": "123", "exp": future}))
@@ -263,18 +301,11 @@ def test_stdio_e2e():
     tools_resp = responses[1]
     assert tools_resp.get("id") == 2
     tool_names = {t["name"] for t in tools_resp["result"]["tools"]}
-    expected_tools = {
-        "fetch_feed", "promoted_posts", "related_tags", "is_following_tag",
-        "search", "get_post_details", "post_like_info", "comments",
-        "user", "is_following_user", "notes", "sellers_list",
-        "locker_shipment_offer", "post_contact", "follow_user",
-        "search_suggest", "trending_keywords", "outgoing_buy_requests",
-        "user_mention_suggestions", "live_streams", "check_auth",
-    }
+    from haraj_mcp.tools import TOOL_NAMES
+    expected_tools = set(TOOL_NAMES)
     missing = expected_tools - tool_names
     assert not missing, f"missing tools from stdio response: {missing}"
-    assert len(tool_names) == 21, f"expected 21 tools, got {len(tool_names)}"
-    print(f"  OK  stdio server exposes all 21 tools")
+    print(f"  OK  stdio server exposes all {len(tool_names)} tools")
 
 
 # --- 10. tools/list descriptors include key real args ---
@@ -304,7 +335,7 @@ def test_tool_descriptors_mention_real_args():
 
 def test_all_tools_have_full_annotations():
     """OpenAI's directory rejects tools missing any of the four hints, or
-    with non-boolean values. Assert all 21 tools declare all four."""
+    with non-boolean values. Assert every tool declares all four."""
     from haraj_mcp.server import build_server
 
     mcp = build_server()
@@ -329,7 +360,7 @@ def test_all_tools_have_full_annotations():
             assert ann.readOnlyHint is True, f"{tool.name} should be read-only"
         # None of these tools destroy data.
         assert ann.destructiveHint is False, f"{tool.name} should not be destructive"
-    print(f"  OK  all 21 tools declare all four boolean annotation hints")
+    print(f"  OK  all tools declare all four boolean annotation hints")
 
 
 # --- 12. every tool parameter carries a schema description ---
@@ -356,6 +387,45 @@ def test_all_params_have_descriptions():
     assert not undocumented, f"parameters missing descriptions: {undocumented}"
     assert total >= 52, f"expected at least 52 documented parameters, got {total}"
     print(f"  OK  all {total} tool parameters have schema descriptions")
+
+
+# --- 13. post details and similar posts ---
+
+def test_get_post_details_returns_the_requested_post():
+    from haraj_mcp import tools
+
+    def answer(request):
+        op, variables = graphql(request)
+        if op == "posts":
+            wanted = variables.get("id") == [42]
+            return data(posts={"items": [raw_post(id=42, title="the post")] if wanted else []})
+        return data(similarPosts={"id": 42, "groupTags": []})
+
+    with fake_haraj(answer):
+        found = asyncio.run(tools.get_post_details(42, auth_path=logged_in_env()))
+        short = asyncio.run(tools.get_post_details(42, full=False, auth_path=logged_in_env()))
+        missing = asyncio.run(tools.get_post_details(7, auth_path=logged_in_env()))
+    assert found["post"].get("title") == "the post", f"wrong post returned: {found}"
+    assert "bodyTEXT" in found["post"] and "bodyTEXT" not in short["post"], "full=False must be compact"
+    assert missing["ok"] is False, "an unknown id must be reported as not found"
+    print("  OK  get_post_details returns the post that was asked for")
+
+
+def test_similar_posts_are_grouped_and_compact():
+    from haraj_mcp import tools
+
+    def answer(request):
+        return data(similarPosts={"id": 42, "groupTags": [
+            {"tag": "cars", "city": "x", "posts": {"items": [raw_post(id=5)]}},
+            {"tag": "empty", "city": None, "posts": None},
+        ]})
+
+    with fake_haraj(answer):
+        out = asyncio.run(tools.similar_posts(42, auth_path=logged_in_env()))
+    assert [g["tag"] for g in out["groups"]] == ["cars", "empty"]
+    assert out["groups"][0]["posts"][0]["id"] == 5
+    assert "bodyTEXT" not in out["groups"][0]["posts"][0], "similar posts must be compact"
+    print("  OK  similar_posts returns compact groups")
 
 
 def main() -> int:

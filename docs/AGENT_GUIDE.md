@@ -1,12 +1,12 @@
 # Agent Guide for haraj-mcp
 
-This document explains each of the 21 MCP tools in plain language, with practical guidance on **when** an LLM agent should call them, what they return, and how they chain into multi-step workflows.
+This document explains the MCP tools in plain language, with practical guidance on **when** an LLM agent should call them, what they return, and how they chain into multi-step workflows.
 
-If you're wiring this server into Claude Desktop, Cursor, opencode, or any other MCP-aware client, share this file with the agent (or with yourself, while building prompts). It maps directly to the 21 tools the server registers.
+If you're wiring this server into Claude Desktop, Cursor, opencode, or any other MCP-aware client, share this file with the agent (or with yourself, while building prompts). It maps directly to the tools the server registers.
 
 ---
 
-## The 21 Tools — Quick Reference
+## The Tools — Quick Reference
 
 | # | Tool | What it returns | When the agent calls it |
 |---|---|---|---|
@@ -18,7 +18,8 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 | 6 | `promoted_posts` | Promoted carousel for a tag | "What's being pushed right now?" |
 | 7 | `sellers_list` | Sellers in a tag (real estate etc.) | "Who are the top sellers in this category?" |
 | 8 | `search` | Keyword search with real filters | "Find RTX 4090 under 2500 SAR" |
-| 9 | `get_post_details` | Post + 3 related groups | "Tell me more about this listing" |
+| 9 | `get_post_details` | One post by id | "Tell me more about this listing" |
+| – | `similar_posts` | Related listings by tag and city | "Is this price normal?" |
 | 10 | `post_like_info` | {is_like, total, is_following} | "Is this popular / am I following?" |
 | 11 | `comments` | Comment list | "What are people saying about this?" |
 | 12 | `post_contact` | {contactText, contactMobile, whatsapp} | "How do I reach the seller?" |
@@ -75,7 +76,9 @@ The agent uses this for: *"find me RTX 4090 in الشرقية from the last week
 
 ### Per-post operations
 
-**9. `get_post_details(post_id=185354313)`** — fetch a post + up to 3 related groups (`{tag, city, posts: {items, pageInfo}}` for each). The agent uses this to drill into a specific listing or to surface similar posts in the same subcategory/city. Pass `full=False` for a compact summary.
+**9. `get_post_details(post_id=185354313)`** — fetch one post: full description, price, seller, all images. Pass `full=False` for a compact summary.
+
+**`similar_posts(post_id=185354313)`** — listings similar to that post, as `groups` of `{tag, city, posts}` with compact summaries. The agent uses this to compare prices.
 
 **10. `post_like_info(post_id=185354313)`** — `{is_like, total, is_following}`. Agent uses to assess "is this a popular listing or a quiet one?" or to update UI state if the user clicks like via the agent.
 

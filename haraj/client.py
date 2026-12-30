@@ -340,9 +340,16 @@ class HarajClient:
     ) -> list[Post]:
         return [p async for p in self.stream_search(keyword, **kwargs)]
 
-    # 6. similarPosts — the "real" get-post-by-id (returns the post + 3
-    # related groups of posts).
-    async def get_post_details(self, post_id: int) -> dict:
+    # 6. posts(id:) — one post by id.
+    async def get_post(self, post_id: int) -> Optional[Post]:
+        payload = await self._query("posts", POSTS_QUERY, {"id": [post_id]})
+        for raw in (payload.get("posts") or {}).get("items") or []:
+            if raw.get("id") == post_id:
+                return Post.model_validate(raw)
+        return None
+
+    # similarPosts — related groups only; the post itself is not in the reply.
+    async def similar_posts(self, post_id: int) -> dict:
         payload = await self._query(
             "similarPosts", SIMILAR_POSTS_QUERY,
             {"id": post_id, "lat": None, "lon": None},

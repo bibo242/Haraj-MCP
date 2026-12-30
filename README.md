@@ -4,7 +4,7 @@
 
 A **Model Context Protocol (MCP) server** for [haraj.com.sa](https://haraj.com.sa) — the largest classified-ads marketplace in Saudi Arabia.
 
-This server exposes **21 tools** to any MCP-aware agent (Claude Desktop, Cursor, opencode, Zed, etc.) so it can search and fetch marketplace listings in real time, no copy-paste of curl commands required.
+This server exposes tools to any MCP-aware agent (Claude Desktop, Cursor, opencode, Zed, etc.) so it can search and fetch marketplace listings in real time, no copy-paste of curl commands required.
 
 **All tools mirror the real haraj.com.sa operations** captured from a live browser session (2026-08-17). No hallucinated filters — every argument matches what the live front end actually sends in its GraphQL calls.
 
@@ -19,7 +19,7 @@ Claude Desktop / Cursor / opencode
    └──────────────┘
 ```
 
-## Tools exposed (21)
+## Tools exposed
 
 ### Discovery
 | Tool | Purpose |
@@ -40,7 +40,8 @@ Claude Desktop / Cursor / opencode
 ### Post detail
 | Tool | Purpose |
 |------|---------|
-| `get_post_details(post_id)` | Post + 3 related groups (via the real `similarPosts` endpoint — canonical "fetch by id") |
+| `get_post_details(post_id)` | One post by id: description, price, seller, all images |
+| `similar_posts(post_id)` | Related listings grouped by tag and city, for comparing prices |
 | `post_like_info(post_id)` | `{is_like, total, is_following}` |
 | `comments(post_id)` | Comment list |
 | `post_contact(post_id)` | `{contactText, contactMobile, shouldEnableWhatsApp}` |
@@ -169,13 +170,13 @@ echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":
 python tests/test_smoke.py
 ```
 
-12 tests cover: tool registration (21 tools), live `version` URL, `sec-ch-ua-platform-version` header, `initalChars` typo preservation, real search variables, compact serializer shape, JWT validation (valid/expired/malformed), `check_auth` error handling, a full stdio end-to-end test, tool annotations (all four hints declared as booleans on every tool), and JSON-schema descriptions on every tool parameter.
+The tests cover: tool registration, live `version` URL, `sec-ch-ua-platform-version` header, `initalChars` typo preservation, real search variables, compact serializer shape, JWT validation (valid/expired/malformed), `check_auth` error handling, a full stdio end-to-end test, tool annotations (all four hints declared as booleans on every tool), and JSON-schema descriptions on every tool parameter.
 
 ## Agent guide
 
 For a per-tool "what is this used for" reference (and example agent workflows), see **[`docs/AGENT_GUIDE.md`](docs/AGENT_GUIDE.md)**. It explains:
 
-- The 21 tools organized by use case (discovery, feed/search, post detail, user, account)
+- The tools organized by use case (discovery, feed/search, post detail, user, account)
 - Common multi-step workflows (e.g. "find me a deal on an RTX 4090" → 5 chained tool calls)
 - Pagination cheatsheet (which tools use which cursor)
 - Privacy / safety notes (which tools return sensitive data like IBANs and mobile numbers)
@@ -194,8 +195,8 @@ haraj-mcp/
 ├── src/haraj_mcp/
 │   ├── __init__.py
 │   ├── __main__.py        # entry point: `python -m haraj_mcp`
-│   ├── server.py         # FastMCP setup, 21 tool registrations
-│   ├── tools.py          # the 21 tool implementations
+│   ├── server.py         # FastMCP setup, tool registrations
+│   ├── tools.py          # the tool implementations
 │   └── auth.py           # .env reader + JWT validation
 ├── haraj/                # GraphQL client (captured from live haraj.com.sa)
 │   ├── client.py
