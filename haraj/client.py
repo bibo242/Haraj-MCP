@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
-from typing import Any, AsyncIterator, Optional
+from typing import Any, Optional
 
 import httpx
 
@@ -49,7 +49,6 @@ from haraj.queries import (
     SELLERS_LIST_QUERY,
     SEARCH_SUGGEST_QUERY,
     SIMILAR_POSTS_QUERY,
-    SUBMIT_GEO_LOCATION_MUTATION,
     USER_QUERY,
     USER_RATING_SUMMARY_QUERY,
 )
@@ -66,19 +65,11 @@ class HarajClient:
         self,
         auth: Optional[HarajAuth] = None,
         *,
-        max_pages: int = 5,
-        limit: int = 21,
-        min_interval: float = 1.5,
-        max_interval: float = 2.5,
         max_retries: int = 4,
         timeout: float = 30.0,
     ) -> None:
         self._auth = auth
         self._token = auth.jwt if auth else None
-        self._max_pages = max_pages
-        self._limit = limit
-        self._min_interval = min_interval
-        self._max_interval = max_interval
         self._max_retries = max_retries
         self._timeout = timeout
         self._client: Optional[httpx.AsyncClient] = None
@@ -166,10 +157,6 @@ class HarajClient:
                 raise HarajError(f"GraphQL errors: {data['errors']}")
             return data.get("data") or {}
 
-    async def _jitter(self) -> None:
-        delay = random.uniform(self._min_interval, self._max_interval)
-        await asyncio.sleep(delay)
-
     async def _sleep_backoff(self, attempt: int, base: float = 2.0) -> None:
         delay = base * (2 ** (attempt - 1)) + random.uniform(0, 1.0)
         log.warning("Retrying after %.1fs (attempt %d)", delay, attempt)
@@ -190,7 +177,7 @@ class HarajClient:
         city: Optional[str] = None,
         cities: Optional[list[str]] = None,
         page: int = 0,
-        limit: Optional[int] = None,
+        limit: int = 21,
         only_with_image: bool = False,
         only_with_video: bool = False,
         order_main_by_post_id: bool = False,
@@ -199,7 +186,7 @@ class HarajClient:
         variables: dict[str, Any] = {
             "tag": tag,
             "page": page + 1,
-            "limit": limit if limit is not None else self._limit,
+            "limit": limit,
         }
         if city:
             variables["city"] = city
@@ -212,21 +199,6 @@ class HarajClient:
         if order_main_by_post_id:
             variables["orderMainByPostId"] = True
         return await self._query("posts", POSTS_QUERY, variables)
-
-    async def stream_feed(
-        self,
-        tag: str,
-        **kwargs,
-    ) -> AsyncIterator[Post]:
-        for page in range(self._max_pages):
-            if page > 0:
-                await self._jitter()
-            payload = await self.fetch_feed(tag, page=page, **kwargs)
-            items = (payload.get("posts") or {}).get("items") or []
-            for raw in items:
-                yield Post.model_validate(raw)
-            if not (payload.get("posts") or {}).get("pageInfo", {}).get("hasNextPage"):
-                break
 
     # 2. promotedPosts.
     async def promoted_posts(
@@ -276,7 +248,7 @@ class HarajClient:
         tag: Optional[str] = None,
         tags: Optional[list[str]] = None,
         page: int = 0,
-        limit: Optional[int] = None,
+        limit: int = 21,
         only_with_image: bool = False,
         only_with_video: bool = False,
         hide_show_rooms: bool = False,
@@ -295,7 +267,7 @@ class HarajClient:
         variables: dict[str, Any] = {
             "search": keyword,
             "page": page + 1,
-            "limit": limit if limit is not None else self._limit,
+            "limit": limit,
         }
         if cities:
             cleaned = [c for c in cities if c]
@@ -335,27 +307,6 @@ class HarajClient:
             low, high = price_range["min"], price_range.get("max", float("inf"))
             result.items = [p for p in result.items if low <= (p.price_sar or 0) <= high]
         return result
-
-    async def stream_search(
-        self,
-        keyword: str,
-        **kwargs,
-    ) -> AsyncIterator[Post]:
-        for page in range(self._max_pages):
-            if page > 0:
-                await self._jitter()
-            result = await self.search(keyword, page=page, **kwargs)
-            for post in result.items:
-                yield post
-            if not result.pageInfo.hasNextPage:
-                break
-
-    async def search_all(
-        self,
-        keyword: str,
-        **kwargs,
-    ) -> list[Post]:
-        return [p async for p in self.stream_search(keyword, **kwargs)]
 
     # 6. posts(id:) — one post by id.
     async def get_post(self, post_id: int) -> Optional[Post]:
@@ -483,14 +434,6 @@ class HarajClient:
             retry=False,
         )
         return bool(payload.get("followUser"))
-
-    # 16. submitGeoLocation — mutation.
-    async def submit_geo_location(self, lat: float, lon: float) -> bool:
-        payload = await self._query(
-            "submitGeoLocation", SUBMIT_GEO_LOCATION_MUTATION,
-            {"token": self._token, "lat": lat, "lon": lon},
-        )
-        return bool(payload.get("submitGeoLocation"))
 
     # 17. searchSuggest — autocomplete. NOTE the typo `initalChars`.
     async def search_suggest(
