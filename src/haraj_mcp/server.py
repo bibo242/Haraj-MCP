@@ -71,8 +71,8 @@ Tools mirror the actual operations the live site exposes (captured
 its GraphQL calls — no hallucinated filters.
 
 A login (`haraj-mcp login`) is only needed for: follow_user, is_following_user,
-is_following_tag, notes, outgoing_buy_requests, user_mention_suggestions
-and locker_shipment_offer. Everything else works logged out.
+is_following_tag, notes, outgoing_buy_requests, user_mention_suggestions,
+locker_shipment_offer and post_contact. Everything else works logged out.
 
 Core discovery:
   - trending_keywords(range_in_days)   top searched terms
@@ -417,6 +417,7 @@ def build_server() -> FastMCP:
     # ----- 14. post_contact -----
     @mcp.tool(name="post_contact", annotations=READ_ONLY, description=(
         "{contactText, contactMobile, shouldEnableWhatsApp} for a post. "
+        "Needs a login: Haraj shows no contact details without one. "
         "Required: post_id."
     ))
     async def _post_contact(

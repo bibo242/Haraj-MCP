@@ -433,7 +433,7 @@ async def post_contact(
     auth_path: str | None = None,
 ) -> dict:
     """Contact info (text, mobile, WhatsApp-enabled) for a post."""
-    auth, err = await _auth_or_error(auth_path)
+    auth, err = await _auth_or_error(auth_path, login_required=True)
     if err:
         return err
     try:
