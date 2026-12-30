@@ -162,7 +162,7 @@ Different operations paginate differently. The agent needs to know which is whic
 
 | Tool | Pagination | Cursor field |
 |------|-----------|--------------|
-| `fetch_feed` | `page` (int) + `before_update_date` (Unix sec) | `beforeUpdateDate` = last item's `updateDate` |
+| `fetch_feed` | `page` (int) + `before_update_date` (Unix sec) | `before_update_date` = last item's `update_date` |
 | `search` | `page` (int) only | `hasNextPage` bool |
 | `comments` | `page` (int) | `hasNextPage`, `hasPreviousPage` |
 | `sellers_list` | `page` (int) | `hasNextPage`, `hasPreviousPage` |
@@ -171,7 +171,7 @@ Different operations paginate differently. The agent needs to know which is whic
 | `related_tags`, `search_suggest`, `trending_keywords`, `notes`, `is_following_*` | none | – |
 | `live_streams` | `data.page_info.next_last_key` (opaque) | pass back as `last_key` query param |
 
-For `fetch_feed`, when `has_next_page` is true in the response, take the last item's `updateDate`, call again with `before_update_date=<that value>` and `page=0`. The live site actually uses `page=2,3,4...` (skipping page=1) but the cursor approach is more reliable.
+For `fetch_feed`, when `has_next_page` is true in the response, take the last item's `update_date`, call again with `before_update_date=<that value>` and `page=0`. The live site actually uses `page=2,3,4...` (skipping page=1) but the cursor approach is more reliable.
 
 ---
 

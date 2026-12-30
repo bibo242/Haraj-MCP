@@ -75,7 +75,7 @@ Core discovery:
 Feed / search:
   - fetch_feed(tag, city?, page?, before_update_date?, limit?)
         tag-based feed (homepage + category pages). Paginate with the
-        last item's updateDate as before_update_date.
+        last item's update_date as before_update_date.
   - search(keyword, cities?, city?, tag?, tags?, during_date?, near?, ...)
         during_date accepts '1days' | '3days' | '1week' | '1months'.
         near is a geohash '@lat,lon' (e.g. '@26.4336,50.1116').
@@ -118,7 +118,7 @@ def build_server() -> FastMCP:
         "Required: tag (Arabic category name like 'حراج السيارات' or 'حراج الأجهزة'). "
         "Optional: city (Arabic region like 'الشرقيه'), cities (list of regions), "
         "page (default 0), limit (default 21), before_update_date (Unix seconds cursor — "
-        "pass the last item's updateDate to get the next page), only_with_image "
+        "pass the last item's update_date to get the next page), only_with_image "
         "(default true), only_with_video (default false), order_main_by_post_id "
         "(default false), full (return full Post objects, default false = compact). "
         "Returns {count, has_next_page, view_options, posts}."
@@ -140,7 +140,7 @@ def build_server() -> FastMCP:
         ))] = 21,
         before_update_date: Annotated[int | None, Field(description=(
             "Pagination cursor in Unix seconds — pass the last item's "
-            "updateDate to get the next page."
+            "update_date to get the next page."
         ))] = None,
         only_with_image: Annotated[bool, Field(description=(
             "Only return posts that have at least one image."

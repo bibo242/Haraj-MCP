@@ -32,7 +32,7 @@ Claude Desktop / Cursor / opencode
 ### Feed / search
 | Tool | Purpose |
 |------|---------|
-| `fetch_feed(tag, city?, cities?, page?, before_update_date?, limit?)` | Tag-based feed (homepage + category pages). `before_update_date` is the cursor — pass the last item's `updateDate` to get the next page. |
+| `fetch_feed(tag, city?, cities?, page?, before_update_date?, limit?)` | Tag-based feed (homepage + category pages). `before_update_date` is the cursor — pass the last item's `update_date` to get the next page (`updateDate` with `full=True`). |
 | `search(keyword, cities?, city?, tag?, tags?, during_date?, near?, ...)` | Keyword search. `during_date` accepts `1days`/`3days`/`1week`/`1months`. `near` is a geohash `@lat,lon`. |
 | `promoted_posts(tag)` | Promoted-post carousel for a tag |
 | `sellers_list(tags, page?)` | Sellers per tag (real estate etc.) |
@@ -68,12 +68,15 @@ For `fetch_feed`, `promoted_posts`, and `search`, pass `full=True` to get the en
 {
   "id": 185926519,
   "title": "...",
+  "body": "first 200 characters of the description",
+  "author_username": "...",
   "price_sar": 650.0,
   "price_display": "650 SAR",
   "url": "https://haraj.com.sa/...",
   "city": "الشرقيه",
   "geo_city": "الدمام",
   "post_date": 1785729404,
+  "update_date": 1785997335,
   "has_image": true,
   "image_count": 3,
   "thumb_urls": [

@@ -42,12 +42,15 @@ def _compact(post: Post, max_thumbs: int = 3) -> dict:
     return {
         "id": post.id,
         "title": post.title,
+        "body": post.bodyTEXT[:200],
+        "author_username": post.authorUsername,
         "price_sar": post.price_sar,
         "price_display": post.price_display,
         "url": post.web_url,
         "city": post.city,
         "geo_city": post.geoCity,
         "post_date": post.postDate,
+        "update_date": post.updateDate,
         "has_image": post.hasImage,
         "image_count": len(post.imagesList or []),
         "thumb_urls": all_thumbs,
@@ -95,7 +98,7 @@ async def fetch_feed(
     """Fetch the post feed for a tag (e.g. 'حراج السيارات', 'أجهزة كمبيوتر').
 
     `before_update_date` is the cursor for pagination — pass the last
-    item's `updateDate` to get the next batch.
+    item's `update_date` to get the next batch.
     """
     auth, err = _auth_or_error(auth_path)
     if err:

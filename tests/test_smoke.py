@@ -189,11 +189,22 @@ def test_compact_post_shape():
         "id", "title", "price_sar", "price_display", "url",
         "city", "geo_city", "post_date", "has_image",
         "image_count", "thumb_urls", "tags", "has_price",
+        "author_username", "update_date", "body",
     }
     assert set(c.keys()) == expected_keys, f"keys mismatch: {set(c.keys()) ^ expected_keys}"
     assert c["thumb_urls"] == ["https://mimg6cdn.haraj.com.sa/test.jpg"]
     assert c["image_count"] == 1
     print(f"  OK  compact dict has exactly the {len(expected_keys)} expected keys")
+
+
+def test_compact_has_seller_cursor_and_short_body():
+    from haraj_mcp.tools import _compact
+    from haraj.models import Post
+    c = _compact(Post.model_validate(raw_post(authorUsername="ali", updateDate=99, bodyTEXT="x" * 500)))
+    assert c["author_username"] == "ali", "needed to look the seller up"
+    assert c["update_date"] == 99, "needed as the before_update_date cursor"
+    assert c["body"] == "x" * 200, "the description must be cut to 200 characters"
+    print("  OK  compact dict has the seller, the paging cursor and a short body")
 
 
 def test_compact_thumb_cap_at_three():
