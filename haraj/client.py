@@ -39,11 +39,13 @@ from haraj.queries import (
     GET_USER_MENTION_SUGGESTIONS_QUERY,
     IS_FOLLOWING_TAG_QUERY,
     IS_FOLLOWING_USER_QUERY,
+    LOGIN_MUTATION,
     NOTES_QUERY,
     POST_CONTACT_QUERY,
     POST_LIKE_INFO_QUERY,
     POSTS_QUERY,
     PROMOTED_POSTS_QUERY,
+    REFRESH_ACCESS_TOKEN_MUTATION,
     RELATED_TAGS_QUERY,
     SEARCH_QUERY,
     SELLERS_LIST_QUERY,
@@ -65,6 +67,17 @@ def _json(resp: httpx.Response) -> dict:
         return resp.json()
     except ValueError as exc:
         raise HarajError(f"Haraj did not answer with JSON: {resp.text[:200]}") from exc
+
+
+def _tokens(reply: Optional[dict]) -> dict[str, str]:
+    """The tokens of a login or renewal reply, named as in .env."""
+    reply = reply or {}
+    if reply.get("status") != 200 or not reply.get("accessToken"):
+        raise HarajError(reply.get("message") or "Haraj refused the login.")
+    tokens = {"HARAJ_JWT": reply["accessToken"]}
+    if reply.get("refreshToken"):
+        tokens["HARAJ_REFRESH_TOKEN"] = reply["refreshToken"]
+    return tokens
 
 
 class HarajClient:
@@ -95,10 +108,11 @@ class HarajClient:
             self._client = None
 
     def _base_headers(self) -> dict[str, str]:
-        login = {
-            "authorization": self._auth.authorization_header(),
-            "lastRequestId": self._auth.last_request_id,
-        } if self._auth else {}
+        login = {}
+        if self._auth:
+            login["authorization"] = self._auth.authorization_header()
+            if self._auth.last_request_id:
+                login["lastRequestId"] = self._auth.last_request_id
         return {
             **login,
             "trackId": "",
@@ -148,8 +162,8 @@ class HarajClient:
             if resp.status_code != 200:
                 if resp.status_code in (401, 403):
                     raise HarajError(
-                        f"Auth rejected ({resp.status_code}). JWT may be expired — "
-                        f"re-login to haraj.com.sa and refresh HARAJ_JWT."
+                        f"Haraj rejected the login ({resp.status_code}). "
+                        "Run `haraj-mcp login` in a terminal."
                     )
                 if resp.status_code == 429 and attempt < max_attempts:
                     await self._sleep_backoff(attempt, base=5.0)
@@ -168,6 +182,24 @@ class HarajClient:
         delay = base * (2 ** (attempt - 1)) + random.uniform(0, 1.0)
         log.warning("Retrying after %.1fs (attempt %d)", delay, attempt)
         await asyncio.sleep(delay)
+
+    # Neither is retried: repeated wrong passwords can lock an account, and a
+    # refresh token may only work once.
+    async def login(self, username: str, password: str) -> dict[str, str]:
+        payload = await self._query(
+            "login", LOGIN_MUTATION,
+            {"username": username, "password": password, "oldToken": ""},
+            retry=False,
+        )
+        return _tokens(payload.get("login"))
+
+    async def renew_login(self, refresh_token: str) -> dict[str, str]:
+        payload = await self._query(
+            "refreshAccessToken", REFRESH_ACCESS_TOKEN_MUTATION,
+            {"refreshToken": refresh_token},
+            retry=False,
+        )
+        return _tokens(payload.get("refreshAccessToken"))
 
     # =========================================================================
     # Tool methods — one per real haraj operation. Argument lists mirror

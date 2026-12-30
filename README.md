@@ -62,7 +62,7 @@ Claude Desktop / Cursor / opencode
 | `notes(set_read?)` | Notifications (the bell icon) |
 | `outgoing_buy_requests(page?)` | "Buy with confidence" escrow history |
 | `is_following_tag(tag)` | bool |
-| `check_auth()` | Verify `.env` credentials are still valid |
+| `check_auth()` | Is the saved login still valid? |
 
 For `fetch_feed`, `promoted_posts`, and `search`, pass `full=True` to get the entire `Post` object instead of a compact summary. The compact summary has these keys:
 ```json
@@ -105,18 +105,19 @@ This puts the `haraj-mcp` command on your PATH. To work on the code instead, clo
 Search, feeds, posts, comments and seller ratings work without a login. You only need one for `follow_user`, `is_following_user`, `is_following_tag`, `notes`, `outgoing_buy_requests`, `user_mention_suggestions` and `locker_shipment_offer`.
 
 ```bash
-cp .env.example .env
-# Edit .env and paste your HARAJ_JWT and LAST_REQUEST_ID.
+haraj-mcp login
 ```
 
-How to get fresh values (they expire every ~10 days):
+It asks for your Haraj phone number or username and your password. The password is sent to Haraj once and never saved. The tokens go to `~/.haraj-mcp.env`, readable only by you, and are renewed automatically when they expire. Delete that file to log out.
+
+**Without typing your password here**, copy the token from your browser instead. It lasts about 10 days and is not renewed:
 
 1. Open <https://haraj.com.sa> in Chrome and log in.
 2. **F12** → **Network** tab → click any `graphql.haraj.com.sa` request.
-3. In **Headers**, copy `authorization` (starts with `Bearer eyJ…`) and `lastRequestId`.
-4. Paste into `.env` and restart the MCP server.
+3. In **Headers**, copy `authorization` (starts with `Bearer eyJ…`).
+4. Save it as `HARAJ_JWT=...` in `~/.haraj-mcp.env`.
 
-You can verify with `check_auth` — it returns the JWT's `exp` claim and `seconds_remaining`.
+`check_auth` tells whether the login is still valid.
 
 ## Wire into your MCP client
 
@@ -146,7 +147,7 @@ claude mcp add haraj -- haraj-mcp
 }
 ```
 
-If you use a login, tell the server where your `.env` is by setting `HARAJ_MCP_ENV=/path/to/.env` in the client's environment block (`env`, or `environment` in opencode). `HARAJ_JWT` and `LAST_REQUEST_ID` can also be set there directly; they win over any `.env` file.
+To keep the login in another file, set `HARAJ_MCP_ENV=/path/to/file` in the client's environment block (`env`, or `environment` in opencode), and also when you run `haraj-mcp login`. `HARAJ_JWT` can be set there directly too; it wins over any file.
 
 ## Example agent prompts
 
@@ -205,7 +206,8 @@ haraj-mcp/
 │   ├── __main__.py        # entry point: `python -m haraj_mcp`
 │   ├── server.py         # FastMCP setup, tool registrations
 │   ├── tools.py          # the tool implementations
-│   └── auth.py           # .env reader + JWT validation
+│   ├── auth.py           # where the login is kept and read
+│   └── login.py          # `haraj-mcp login`
 ├── haraj/                # GraphQL client (captured from live haraj.com.sa)
 │   ├── client.py
 │   ├── models.py
