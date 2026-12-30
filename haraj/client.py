@@ -60,6 +60,13 @@ class HarajError(RuntimeError):
     """Raised on transport or schema errors."""
 
 
+def _json(resp: httpx.Response) -> dict:
+    try:
+        return resp.json()
+    except ValueError as exc:
+        raise HarajError(f"Haraj did not answer with JSON: {resp.text[:200]}") from exc
+
+
 class HarajClient:
     def __init__(
         self,
@@ -152,7 +159,7 @@ class HarajClient:
                     continue
                 raise HarajError(f"GraphQL HTTP {resp.status_code}: {resp.text[:300]}")
 
-            data = resp.json()
+            data = _json(resp)
             if "errors" in data and data["errors"]:
                 raise HarajError(f"GraphQL errors: {data['errors']}")
             return data.get("data") or {}
@@ -483,11 +490,12 @@ class HarajClient:
         """
         if self._client is None:
             raise HarajError("HarajClient must be used as an async context manager.")
-        resp = await self._client.get(
-            LIVESTREAM_ENDPOINT, params={"limit": limit}
-        )
+        try:
+            resp = await self._client.get(LIVESTREAM_ENDPOINT, params={"limit": limit})
+        except httpx.HTTPError as exc:
+            raise HarajError(f"HTTP error: {exc}") from exc
         if resp.status_code != 200:
             raise HarajError(
                 f"Livestream HTTP {resp.status_code}: {resp.text[:200]}"
             )
-        return LivestreamResponse.model_validate(resp.json())
+        return LivestreamResponse.model_validate(_json(resp))
