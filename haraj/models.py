@@ -174,7 +174,7 @@ class Post(BaseModel):
 
     @property
     def price_sar(self) -> Optional[float]:
-        return self.price.numeric if self.price else None
+        return (self.price.numeric or None) if self.price else None  # 0 = no price given
 
     @property
     def price_display(self) -> str:

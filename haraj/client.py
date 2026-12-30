@@ -283,12 +283,14 @@ class HarajClient:
         order_by_post_id: bool = False,
         during_date: Optional[str] = None,        # "1days" | "3days" | "1week" | "1months"
         near: Optional[str] = None,                # "@lat,lon" e.g. "@26.4336,50.1116"
+        price_min: Optional[int] = None,
+        price_max: Optional[int] = None,
     ) -> SearchResult:
         """The full search op with the real variable set the live site sends.
 
         Note: the live site never passes `id`, `authorUsername`, `carExtraInfo`,
-        `priceRange`, `userLocation`, or `notTag`. They're in the schema but
-        unused. Don't add them — they'd be hallucinated filters.
+        `userLocation`, or `notTag`. Try one live before adding it: `id` is
+        ignored, while `priceRange` turned out to work.
         """
         variables: dict[str, Any] = {
             "search": keyword,
@@ -317,10 +319,22 @@ class HarajClient:
             variables["duringDate"] = during_date
         if near:
             variables["near"] = near
+        price_range = {}
+        if price_min is not None or price_max is not None:
+            # At least 1: posts without a price are stored as 0 and would flood the page.
+            price_range["min"] = max(price_min or 0, 1)
+            if price_max is not None:
+                price_range["max"] = price_max
+            variables["priceRange"] = price_range
 
         payload = await self._query("search", SEARCH_QUERY, variables)
         result_payload = payload.get("search") or {}
-        return SearchResult.model_validate(result_payload)
+        result = SearchResult.model_validate(result_payload)
+        if price_range:
+            # Haraj ignores priceRange in some categories, such as cars, so check again.
+            low, high = price_range["min"], price_range.get("max", float("inf"))
+            result.items = [p for p in result.items if low <= (p.price_sar or 0) <= high]
+        return result
 
     async def stream_search(
         self,

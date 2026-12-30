@@ -66,6 +66,7 @@ If you're wiring this server into Claude Desktop, Cursor, opencode, or any other
 - `tags` (array, valid but never used in practice)
 - `during_date` (`"1days"`, `"3days"`, `"1week"`, `"1months"`) — recency filter
 - `near` (geohash `"@lat,lon"`) — geographic radius
+- `price_min`, `price_max` (SAR) — leaves out posts without a price. Haraj does not apply it to cars, so the server drops the rest itself: a page can be short or empty while `has_next_page` is still true
 - `only_with_image` (default true)
 - `only_with_video` (default false)
 - `hide_show_rooms` (default false; if true, hides dealer posts)
@@ -142,8 +143,7 @@ The agent uses this for: *"find me RTX 4090 in الشرقية from the last week
 
 ### "Show me cars near me under 50,000 SAR"
 
-1. `submit_geo_location(lat, lon)` *(the agent would need this enabled — currently not exposed; use the website to grant location)*
-2. `search(keyword="", tag="حراج السيارات", cities=["الشرقيه"], near="@26.4336,50.1116", price_max=50000)` *(note: as of the 2026-08-17 capture, the live site doesn't pass `priceRange` to GraphQL — filtering by price is done client-side after the search returns; the agent would need to filter results in code)*
+1. `search(keyword="كامري", tag="حراج السيارات", cities=["الشرقيه"], price_max=50000)`
 
 ### "Find me a deal and check if the seller is legit"
 

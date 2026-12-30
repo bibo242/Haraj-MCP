@@ -33,7 +33,7 @@ Claude Desktop / Cursor / opencode
 | Tool | Purpose |
 |------|---------|
 | `fetch_feed(tag, city?, cities?, page?, limit?)` | Tag-based feed (homepage + category pages) |
-| `search(keyword, cities?, city?, tag?, tags?, during_date?, near?, ...)` | Keyword search. `during_date` accepts `1days`/`3days`/`1week`/`1months`. `near` is a geohash `@lat,lon`. |
+| `search(keyword, cities?, city?, tag?, tags?, during_date?, near?, price_min?, price_max?, ...)` | Keyword search. Prices are in SAR; a price filter leaves out posts without a price, and can make pages short (Haraj does not filter cars itself), so keep paging while `has_next_page` is true. `during_date` accepts `1days`/`3days`/`1week`/`1months`. `near` is a geohash `@lat,lon`. |
 | `promoted_posts(tag)` | Promoted-post carousel for a tag |
 | `sellers_list(tags, page?)` | Sellers per tag (real estate etc.) |
 

@@ -79,7 +79,8 @@ Core discovery:
 Feed / search:
   - fetch_feed(tag, city?, page?, limit?)
         tag-based feed (homepage + category pages).
-  - search(keyword, cities?, city?, tag?, tags?, during_date?, near?, ...)
+  - search(keyword, cities?, city?, tag?, tags?, during_date?, near?,
+           price_min?, price_max?, ...)
         during_date accepts '1days' | '3days' | '1week' | '1months'.
         near is a geohash '@lat,lon' (e.g. '@26.4336,50.1116').
   - promoted_posts(tag)                fixed-length promoted carousel
@@ -214,7 +215,8 @@ def build_server() -> FastMCP:
         "tag, tags (list), page, limit, only_with_image (default true), "
         "only_with_video (default false), hide_show_rooms (default false), "
         "order_by_post_id (default false), during_date ('1days'|'3days'|'1week'|'1months'), "
-        "near ('@lat,lon' e.g. '@26.4336,50.1116'), full (default false = compact). "
+        "near ('@lat,lon' e.g. '@26.4336,50.1116'), price_min, price_max (SAR; pages can "
+        "come back short or empty, so keep paging while has_next_page), full (default false = compact). "
         "Returns {keyword, count, has_next_page, view_options, posts}."
     ))
     async def _search(
@@ -255,6 +257,12 @@ def build_server() -> FastMCP:
         near: Annotated[str | None, Field(description=(
             "Geohash location filter like '@26.4336,50.1116'."
         ))] = None,
+        price_min: Annotated[int | None, Field(description=(
+            "Lowest price in SAR. Posts without a price are left out."
+        ))] = None,
+        price_max: Annotated[int | None, Field(description=(
+            "Highest price in SAR. Posts without a price are left out."
+        ))] = None,
         full: Annotated[bool, Field(description=(
             "Return full Post objects instead of compact summaries."
         ))] = False,
@@ -264,6 +272,7 @@ def build_server() -> FastMCP:
             page=page, limit=limit, only_with_image=only_with_image,
             only_with_video=only_with_video, hide_show_rooms=hide_show_rooms,
             order_by_post_id=order_by_post_id, during_date=during_date, near=near,
+            price_min=price_min, price_max=price_max,
             full=full, auth_path=env_path,
         )
 
