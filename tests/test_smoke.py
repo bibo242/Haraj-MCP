@@ -523,6 +523,27 @@ def test_follow_user_is_never_sent_twice():
     print("  OK  follow_user is sent once, reads are retried")
 
 
+def test_network_trouble_gives_a_clear_error():
+    from haraj_mcp import tools
+
+    def down(request):
+        raise httpx.ConnectError("no route", request=request)
+
+    def web_page(request):
+        return httpx.Response(200, text="<html>maintenance</html>")
+
+    with patch("haraj.client.HarajClient._sleep_backoff", AsyncMock()):
+        for answer in (down, web_page):
+            with fake_haraj(answer):
+                for call in (tools.live_streams, partial(tools.search, "x")):
+                    try:
+                        out = asyncio.run(call(auth_path=logged_in_env()))
+                    except Exception as exc:
+                        raise AssertionError(f"tool crashed with {type(exc).__name__}") from exc
+                    assert out["ok"] is False and out["error"], out
+    print("  OK  network trouble is reported as an error")
+
+
 # --- 16. paging ---
 
 def test_second_page_is_not_a_copy_of_the_first():
